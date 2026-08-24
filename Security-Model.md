@@ -31,9 +31,7 @@ token 比较使用常量时间算法。失败按权限级分表计数（10 次/5
 
 因未加密链路导致的 token 泄露、语音泄露、服务器入侵等一切后果，本项目与作者不承担任何责任。
 详见 SECURITY.md。
-WIKIO
 
-cat > Configuration.md <<'WIKI'
 # 配置参考
 
 配置文件由 LabAPI 自动生成：`%AppData%/SCP Secret Laboratory/LabAPI/configs/<端口>/SLDataAPI/config.yml`
