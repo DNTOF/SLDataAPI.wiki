@@ -31,7 +31,7 @@
 | ban | target, reason?, duration?(分钟,0=永久) |
 | role | target, role(RoleTypeId 名) |
 | teleport | target, x, y, z |
-| mute | target, mute(bool), scope?(voice\|intercom), persistent?(bool,默认false) |
+| mute | target, mute(bool), mute_scope?(voice\|intercom), persistent?(bool,默认false) |
 | msg | target, message, duration_seconds? |
 | effect | target, effect(名称), effect_duration? |
 | state | target, godmode?, bypass?, health?, intercom? |
@@ -44,11 +44,11 @@ target 支持 PlayerId / UserId / IP / 昵称模糊匹配。
 
 ```json
 {"faction": "mtf", "action": "instant"}
-{"faction": "mtf", "action": "set", "seconds": 120}
+{"faction": "mtf", "action": "set", "seconds": 120, "tokens": 5}
 {"faction": "chaos", "action": "status"}
 ```
 
-faction: mtf 或 chaos。action: instant（立即生成）/ set（设置剩余秒数）/ status（查询）。
+faction: mtf 或 chaos。action: instant（立即生成）/ set（设置剩余秒数，可选 tokens 代币数）/ status（查询状态）。
 
 ### `POST /control/map`
 
@@ -66,6 +66,7 @@ elevator_type 支持当前 ElevatorGroup 枚举名（Nuke01/LczA01/GateA01…单
 
 | 端点 | 说明 |
 |------|------|
+| `/control/round` | 回合控制 restart/end/start |
 | `/control/cassie` | CASSIE 播报（translation 可选字幕翻译） |
 | `/control/warhead` | 核弹 start/stop/detonate |
 | `/control/slplayer` | SLPlayer 音乐控制（需装 SLPlayer） |

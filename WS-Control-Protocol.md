@@ -55,11 +55,13 @@ path 必须是 `/control/*` 端点，body 为该端点的 POST body。语义与 
 ```
 
 当前支持的事件类型：
-- `round_started` / `round_ended` — 回合生命周期
+- `round_started` / `round_ended` — 回合生命周期（开始时间 / 胜利阵营）
 - `player_joined` / `player_left` — 玩家进出（昵称/UserId）
 - `player_died` — 玩家死亡（昵称/攻击者/死亡前角色）
-- `door_opened` — 有权限开门
-- `elevator_used` — 使用电梯
+- `door_opened` — 门交互（含权限门；`can_open` 指示该玩家是否有权打开）
+- `elevator_used` — 使用电梯（电梯组，如 Nuke01）
+
+事件推送与 `call` 调用同连接复用、互不阻塞；尽力而为投递，断线期间事件不补发，重连后需重新 `subscribe_events`。
 
 ## 限制
 
