@@ -2,7 +2,7 @@
 
 面向在 SLDataAPI 代码库上开发新功能的开发者。项目为 **LabAPI 原生插件**（C# / .NET Framework 4.8），当前版本 **v2.5.4**，开发代号 **GIS,GNSS,RS!**。
 
-> 💡 ZCode 用户：项目 `.zcode/skills/sl-dataapi-dev/` 下提供了同名开发 skill（SKILL.md + references/），包含与本页一致的完整指引，AI 助手在项目内开发时会自动加载。
+> 💡 开发辅助：本项目同时提供 `sl-dataapi-dev` 开发 skill（SKILL.md + references/），内容与本页同源，随 `SLDataAPI-DevKit-v2.5.4.zip` 发布包分发。
 
 ## 项目结构（命名空间映射）
 
