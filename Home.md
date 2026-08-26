@@ -13,10 +13,11 @@
 | [[Security-Model]] | 安全模型：鉴权、锁定分表、DoS 防护、责任边界 |
 | [[Configuration]] | 配置项完整参考（snake_case 键名 + 默认值） |
 | [[Building]] | 构建指南：依赖路径、签名、目录结构 |
+| [[Development-Guide]] | 开发者上手指南：结构、约定、端点流程、SSS UI、发布 |
 
 ## 当前版本
 
-**v2.5.4-preview**（代号 ENIGMA）· LabAPI 原生插件 · .NET Framework 4.8
+**v2.5.4**（代号 GIS,GNSS,RS!）· LabAPI 原生插件 · .NET Framework 4.8
 
 ## 相关链接
 
