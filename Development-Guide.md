@@ -98,9 +98,4 @@ curl -s "http://127.0.0.1:8081/get_sl_data?token=<verify_token>"
 
 WS 控制：`ws://127.0.0.1:8081/control?key=<control_token>`（`control_transport: ws` 模式）；语音 WS：端口 8082。
 
-## 发布流程
 
-1. `Plugin.cs` 版本号 + README 顶部版本行；代号同步（Description / 启动日志 / 注释 / README）
-2. 功能注释补版本历史 → 提交信息 `feat: vX.Y.Z <摘要>（代号 XXX）` → 推送
-3. GitHub Release（正式版模板：`# <emoji> v<版本> <代号>` + 引用块总览 + emoji 小节 + `## 📦 升级须知` + `## 🔗 完整变更`）
-4. 本 wiki 同步并推送
