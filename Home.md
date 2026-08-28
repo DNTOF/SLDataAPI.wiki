@@ -10,6 +10,7 @@
 | [[HTTP-API]] | REST 接口完整参考（数据查询 + 全部控制端点） |
 | [[WS-Control-Protocol]] | WebSocket 长连接协议（call / events 双通道） |
 | [[Voice-Recording]] | 录音取证：文件格式、频道分轨、时间轴日志 |
+| [[Voice-Forwarding]] | 语音转发（SPY）：端点、帧格式、实现要点 |
 | [[Security-Model]] | 安全模型：鉴权、锁定分表、DoS 防护、责任边界 |
 | [[Configuration]] | 配置项完整参考（snake_case 键名 + 默认值） |
 | [[Building]] | 构建指南：依赖路径、签名、目录结构 |

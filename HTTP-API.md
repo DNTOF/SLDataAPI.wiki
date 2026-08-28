@@ -29,6 +29,25 @@ curl -s "http://<服务器IP>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
                   "omega_warhead":{"present":true,"phase":"none","coin_holders":[],"controller_holder":null,"countdown":null}}}
 ```
 
+**字段说明：**
+
+| 字段 | 说明 |
+|------|------|
+| `server_name` | 服务器名称（含颜色/大小标签原始文本） |
+| `players_count` / `max_players` | 当前人数 / 上限 |
+| `round_started` | 回合是否已开始 |
+| `round_duration` | 回合已进行秒数 |
+| `current_phase` | 当前阶段（等待开始 / 进行中等） |
+| `nuke_status` | `未激活` / `倒计时:XX秒` / `已爆炸` |
+| `nuke_countdown` | 核弹倒计时秒数（实时值，不受刷新间隔影响） |
+| `voice_port` | 语音转发端口 |
+| `d_count` / `foundation_count` / `scp_count` / `spectator_count` | 各阵营人数（D 级含混沌分裂者） |
+| `ping` | 所有真实玩家平均延迟（ms） |
+| `players[].steam_id` | 玩家 SteamID（`p.UserId`） |
+| `players[].x/y/z` | 玩家世界坐标（地图追踪用，只取平面 x/z + 高度 y） |
+| `players` | 仅包含已分配职业的真实玩家，排除 NPC/Dummy |
+| `dntof_plugins` | DNT_OF 系列插件（SLPlayer / OmegaWarhead）运行时信息；对应插件未加载时子字段为 `null` |
+
 ---
 
 ## 控制接口
