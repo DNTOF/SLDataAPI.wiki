@@ -62,6 +62,20 @@ faction: mtf 或 chaos。action: instant（立即生成）/ set（设置剩余�
 
 elevator_type 支持当前 ElevatorGroup 枚举名（Nuke01/LczA01/GateA01…单轿厢粒度）或旧名别名（Nuke=整组）。
 
+### `POST /control/reports`（v2.5.4 推出 · 代号 GIS,GNSS,RS!）
+
+举报记录管理（需 `report_enabled: true`，玩家在 SSS 面板提交）。
+
+```json
+{"action": "list"}
+{"action": "handle", "id": "85149ac2..."}
+```
+
+- `list` → 返回全部**未处理**（pending）记录：举报人/被举报人 steam64、举报人 IP、昵称、原因、时间、记录 id
+- `handle` + `id` → 将该记录标记为已处理（handled）；记录不存在或已处理返回 404
+
+记录落盘为插件配置目录下的 `reports.json`（`status: pending / handled`）；超 `report_max_records` 自动清理最旧已处理记录，全部未处理时 LocalAdmin 输出 WARN 提示。
+
 ### 其他端点
 
 | 端点 | 说明 |
@@ -69,6 +83,7 @@ elevator_type 支持当前 ElevatorGroup 枚举名（Nuke01/LczA01/GateA01…单
 | `/control/round` | 回合控制 restart/end/start |
 | `/control/cassie` | CASSIE 播报（translation 可选字幕翻译） |
 | `/control/warhead` | 核弹 start/stop/detonate |
+| `/control/wave` | 重生波次控制（v2.5.4）：faction mtf/chaos，action instant/set/status |
 | `/control/slplayer` | SLPlayer 音乐控制（需装 SLPlayer） |
 | `/control/plugins` | 插件列表/启停暂存/apply/reload |
 | `/control/ban_list` | 封禁列表 |

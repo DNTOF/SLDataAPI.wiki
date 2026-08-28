@@ -23,3 +23,9 @@
 | voice_record_enabled | bool | false | 录音取证 |
 | voice_record_max_rounds | int | 10 | 保留局数 |
 | voice_record_dir | string | "" | 录音目录（空=默认） |
+| report_enabled | bool | false | 举报功能总开关（SSS 面板 + /control/reports 端点） |
+| report_max_records | int | 50 | 举报记录最大条数（超出删最旧已处理；全未处理 WARN 提示） |
+| report_rate_limit | int | 5 | 限流窗口内每人最多举报次数 |
+| report_rate_window_minutes | int | 30 | 举报限流窗口（分钟） |
+
+> ⚠️ token 写法：推荐 ASCII 双引号包裹（`control_token: "你的token"`）。裸值以 `*`/`&`/`!` 开头会被 YAML 当作别名/锚点/tag（`*` 直接解析失败回退默认值，`&`/`!` 值被吞成空）；从聊天软件复制的弯引号（`‘’“”`）会被当成 token 内容导致鉴权必败。v2.5.4 起插件启动时会检测引号字符并报错点破。
