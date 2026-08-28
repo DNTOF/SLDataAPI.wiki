@@ -48,6 +48,19 @@ curl -s "http://<服务器IP>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
 | `players` | 仅包含已分配职业的真实玩家，排除 NPC/Dummy |
 | `dntof_plugins` | DNT_OF 系列插件（SLPlayer / OmegaWarhead）运行时信息；对应插件未加载时子字段为 `null` |
 
+**数据刷新机制**：
+
+- 插件启用时立即采集一次数据（无需等待第一个刷新周期）
+- 之后每隔 `push_interval_seconds` 秒刷新一次缓存（默认 8 秒）
+- 回合开始 / 结束 / 等待玩家阶段切换时立即触发一次额外刷新
+- 核弹倒计时在每次 HTTP 请求时实时读取，不受刷新间隔影响，始终与游戏内同步
+- 地图布局在每回合开始时采集（LCZ/HCZ 每回合随机）；`/control/map seed` 返回的 seed 与布局一一对应
+
+**玩家过滤规则**（不计入人数、不出现在玩家列表）：
+
+- 通过 `dummy` 命令或插件创建的 **NPC/Dummy 玩家**（`p.IsNpc == true`）与服务器主机（`p.IsHost == true`）
+- `RoleTypeId.None` 的玩家（回合开始瞬间尚未完成职业分配，下一个刷新周期会正常出现）
+
 ---
 
 ## 控制接口
