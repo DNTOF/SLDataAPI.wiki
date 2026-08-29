@@ -38,5 +38,35 @@
 | report_max_records | int | 50 | 举报记录最大条数（超出删最旧已处理；全未处理 WARN 提示） |
 | report_rate_limit | int | 5 | 限流窗口内每人最多举报次数 |
 | report_rate_window_minutes | int | 30 | 举报限流窗口（分钟） |
+| control_log_enabled | bool | true | 控制操作审计日志开关（默认开启） |
+| control_log_max_records | int | 500 | 控制日志最大条数（超出删最旧；0/负数=不清理） |
+
+## 控制操作审计日志（v2.5.5 推出）
+
+默认开启：远程控制的**主动侵入性操作**自动写入插件配置目录下的 `control_log.json`（与 reports.json 同目录），**不计 IP**，只记时间 + 端点 + 请求体 + 执行结果，用于服务器管理层出现问题时的按时间追责。
+
+**记录范围**（写操作）：
+
+- `/control/command`（控制台命令，含点命令）
+- `/control/player/*`：kick / ban / role / teleport / mute / msg / effect，以及 state 携带设置字段（godmode/bypass/health/intercom）时
+- `/control/round`（回合控制）、`/control/cassie`、`/control/warhead`
+- `/control/wave` 的 instant / set
+- `/control/map` 的 doors / elevators / lights
+- `/control/reports` 的 handle（举报处理）
+- `/control/plugins` 的 stage / clear / apply / reload
+- `/control/ban/add`、`/control/ban/revoke`
+- `/control/files/write`
+- `/control/slplayer` 的 play / next / stop / volume / shuffle / reload / fetch
+
+**不记录**（只读/自动化流程）：`get_sl_data`、`/control/map` 的 layout / seed、`/control/map/export`、`/control/reports` 的 list、`/control/ban_list`、`/control/logs`、`/control/files` 的 list / read、`/control/wave` 的 status、`/control/slplayer` 的 status / list、`/control/plugins` 列表、`/control/player/state` 纯查询。
+
+条目格式：
+
+```json
+{"time":"2026-08-28T14:39:15.405Z","endpoint":"/control/player/mute",
+ "body":"{\"target\":\"PlayerName\",\"mute\":true}","success":true,"message":"操作完成"}
+```
+
+超 `control_log_max_records` 自动删除最旧条目。HTTP 与 WS call 两个通道的操作都会被记录。
 
 > 插件本身的启停开关不在此文件中：LabAPI 用插件目录下的 `properties.yml`（`is_enabled`）管理插件加载与否，可通过 `/control/plugins` 端点修改。
