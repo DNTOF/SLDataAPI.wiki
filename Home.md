@@ -1,4 +1,4 @@
-﻿# SLDataAPI Wiki
+# SLDataAPI Wiki
 
 **LabAPI 原生插件 · 数据查询 + 远程管理 + 语音取证**
 
@@ -15,10 +15,13 @@
 | [[Configuration]] | 配置项完整参考（snake_case 键名 + 默认值） |
 | [[Building]] | 构建指南：依赖路径、签名、目录结构 |
 | [[Development-Guide]] | 开发者上手指南：结构、约定、端点流程、SSS UI、发布 |
+| [[Preview-HTTP-API]] | **Preview / DevOnly（v2.6 Kerckhoffs）**：双轨鉴权 + RA 重对齐控制路径（勿用于生产自动更新） |
 
 ## 当前版本
 
-**v2.5.4**（代号 GIS,GNSS,RS!）· LabAPI 原生插件 · .NET Framework 4.8
+**稳定线 `main`：** **v2.5.4**（代号 GIS,GNSS,RS!）· LabAPI 原生插件 · .NET Framework 4.8
+
+**预览线 `preview/v2.6.0-DevOnly`：** **v2.6.0-preview-DevOnly**（代号 Kerckhoffs）· 见 [[Preview-HTTP-API]] · 11 月计划合入正式 2.6.0
 
 ## 相关链接
 
