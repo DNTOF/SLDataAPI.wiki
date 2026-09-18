@@ -1,161 +1,155 @@
-# Preview HTTP API（v2.6.0-preview-DevOnly · Kerckhoffs）
+# Preview HTTP API（v2.6.0-preview-DevOnly）
 
-> **仅适用于 preview 线**：分支 `preview/v2.6.0-DevOnly` / 预发布包 `v2.6.0-preview-DevOnly`。  
-> 生产向稳定版仍以 [[HTTP-API]] + [[Security-Model]]（`control_token`）为准。  
-> 正式 **2.6.0** 计划 11 月合入 `main` 后再改主文档。
-
-本页描述 preview 的**双轨鉴权**与**按原版 RA 面板重对齐**后的控制路径。
+> 分支 `preview/v2.6.0-DevOnly` / 标签 `v2.6.0-preview-DevOnly`。  
+> 稳定 `main`（2.5.x）见 [[HTTP-API]]（`control_token` + 旧路径）。
 
 ---
 
 ## 鉴权（双轨）
 
-| 通道 | 鉴权 | 配置 |
+| 通道 | 凭据 | 配置 |
 |------|------|------|
-| `GET /get_sl_data` | **保持 2.5**：`verify_token`（`?token=`） | `config.yml` |
-| `/control/*`、控制 WS、语音口 | **API Key** | 独立文件 `apikey.config` |
+| `GET /get_sl_data` | `verify_token`（`?token=`） | `config.yml` |
+| `/control/*`、控制 WS、语音 `:8082` | API Key | `apikey.config`（与 `config.yml` 同目录） |
 
-控制面请求头（二选一）：
+请求头（二选一）：
 
 ```http
 Authorization: Bearer <api_key>
 X-SLDataAPI-Key: <api_key>
 ```
 
-**已废弃（控制面）**：`control_token`、`X-Control-Token`、控制面 `?token=` / `?key=` → 期望 **401**。
+**已废弃（控制/语音）：** `control_token`、`X-Control-Token`、`?key=`、`?token=` → **401**。
 
-### API Key 生命周期
+| HTTP | 含义 |
+|------|------|
+| `401` | Key 缺失/错误/锁定 |
+| `403` | Key 有效但 ACL 拒绝（含旧路径、未授权端点、远程执行 `sldataapi`） |
+| `404` | `control_enabled: false`、传输模式互斥、未知路径 |
+| `405` | 非 POST |
+| `413` | body > 64KB |
 
-- 游戏内 / LocalAdmin：`sldataapi apikey create <id> <duty|admin> [note...]`  
-  **明文只显示一次**；落盘仅为指纹（SHA-256）。
-- `sldataapi apikey list`：只显示 id / 模板 / 时间 / note  
-- `sldataapi apikey revoke <id>`：吊销；丢失只能重建  
-- 默认模板：
-  - **duty**：只读信息（含地图 layout/export/seed 等只读）；**不**含 teleport / moderation / console / voice（默认可改 override）
-  - **admin**：控制面 catalog 全开  
-- 单 Key 可用 `endpoints_override` 按 path / 前缀细调（最长前缀优先；可 `{read,write}`）
+响应体仍为 `{success, message, data}`。
 
-审计写操作里 `actor` = Key 的 **id**（不是明文）。
+### Key 生命周期
 
-冒烟脚本（DevKit）：`scripts/Test-ControlEndpoints.ps1`（只打**自有**服务器）。
-
----
-
-## 只读数据口（不变）
-
-### `GET /get_sl_data?token=<verify_token>`
-
-与稳定版相同。AstrBot 等只读客户端**不必**为 preview 改鉴权。
-
-```bash
-curl -s "http://<服务器IP>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
+```text
+sldataapi apikey create <id> <duty|admin> [note]   # 明文仅此时输出
+sldataapi apikey list
+sldataapi apikey revoke <id>
 ```
 
+- `create` / `revoke`：**仅服务器本地**可执行；经 `/control/console/command` 或控制 WS **403**。  
+- 确认：LocalAdmin 整屏面板（Y/N，默认取消，`api_key_confirm_timeout_seconds` 超时=拒绝）。  
+- 落盘：仅 SHA-256 指纹（`sha256:…`），丢失明文只能 revoke 后重建。  
+- 审计 `control_log` 的 `actor` 为 Key 的 **id**。
+
+### 模板与 ACL
+
+- **duty**：玩家/地图/回合只读、日志与审计列表、`ws:subscribe_events`；默认无 moderation、admin、console、plugins、files、voice、cassie 等。  
+- **admin**：按 `endpoint_catalog` 展开；条目为 `true` 的授予，`false` **不**自动授予（即使 `all_control_true`）：
+  - `/control/console/`、`/control/plugins`、`/control/files/` 等为 `false`  
+  - 需对单把 Key 在 `keys[].endpoints_override` 显式放开  
+- 匹配规则：最长前缀；键以 `/` 结尾表示前缀；值可为 `true/false` 或 `{read, write}`。  
+- 非 HTTP 能力键：`voice:/ws`、`voice:/status`、`ws:subscribe_events`。
+
+`apikey.config` 结构见 [[Configuration]]#apikeyconfig预览-26。
+
 ---
 
-## 控制接口（preview 路径）
+## 只读数据（不变）
 
-全部：**仅 POST**，JSON body，响应 `{success,message,data}`。  
-`control_transport: ws` 时 HTTP `/control/*` 仍返回 404 + `transport_mismatch`（与稳定版相同互斥）。
+```bash
+curl -s "http://<host>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
+```
+
+字段与刷新机制同 [[HTTP-API]]#只读数据接口。
+
+---
+
+## 控制端点（POST + JSON）
+
+`control_transport: ws` 时 HTTP `/control/*` → **404** + `transport_mismatch`（与 2.5 相同）。
 
 鉴权示例：
 
 ```bash
-curl -s -X POST "http://<服务器IP>:8081/control/map/layout" \
+curl -s -X POST "http://<host>:8081/control/map/layout" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
 
-### PLAYER
+### 路径一览
 
-| 路径 | 说明 |
-|------|------|
-| `/control/player/data` | Request Data / 档案类查询 |
-| `/control/player/role` | 强制角色 |
-| `/control/player/effects` | 状态效果（原 `/control/player/effect`） |
-| `/control/player/inventory` | **501 占位** |
+| 分组 | 路径 | 备注 |
+|------|------|------|
+| Player | `/control/player/data` · `role` · `effects` · `inventory` | `inventory` → **501** |
+| Moderation | `/control/moderation/kick` · `ban` · `mute` · `msg` · `ban_list` · `ban/add` · `ban/revoke` | 原 `/control/player/*` 部分 |
+| Admin | `/control/admin/teleport` · `state` | 原 `player/teleport` · `player/state` |
+| Broadcast | `/control/broadcast` · `staffchat` | **501** |
+| Round | `/control/round` · `round/warhead` · `round/wave` | 原 `warhead` · `wave` |
+| Map | `/control/map/facility` · `layout` · `export` · `seed` | 原 `map` 动作拆到 `facility` + 只读子路径 |
+| Other | `/control/cassie` · `/control/dummies` | `dummies` → **501** |
+| 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `reports` · `audit/list` | 原 `command` · `slplayer` · `ban_*` |
 
-### SERVER · Moderation
+请求体字段与 2.5 对应端点相同，仅 **path 变更**。完整 curl 见 [[HTTP-API]]，将路径与鉴权头替换即可。
 
-| 路径 | 说明 |
-|------|------|
-| `/control/moderation/kick` | 踢出（原 `/control/player/kick`） |
-| `/control/moderation/ban` | 封禁 |
-| `/control/moderation/mute` | 禁言 |
-| `/control/moderation/msg` | 私聊 hint |
-| `/control/moderation/ban_list` | 封禁列表 |
-| `/control/moderation/ban/add` | 添加封禁 |
-| `/control/moderation/ban/revoke` | 解除封禁 |
+示例（控制台）：
 
-### SERVER · Administration
+```bash
+curl -s -X POST "http://<host>:8081/control/console/command" \
+  -H "Authorization: Bearer YOUR_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"command":"help"}'
+```
 
-| 路径 | 说明 |
-|------|------|
-| `/control/admin/teleport` | 传送（原 `/control/player/teleport`；**不属于** Map） |
-| `/control/admin/state` | 状态查询/设置（原 `/control/player/state`） |
+示例（踢人）：
 
-### SERVER · Broadcasting / Staff Chat
-
-| 路径 | 说明 |
-|------|------|
-| `/control/broadcast` | **501 占位** |
-| `/control/staffchat` | **501 占位** |
-
-### GAME · Round / Dummies / Map / CASSIE
-
-| 路径 | 说明 |
-|------|------|
-| `/control/round` | 回合 |
-| `/control/round/warhead` | 核弹（原 `/control/warhead`） |
-| `/control/round/wave` | 波次（原 `/control/wave`） |
-| `/control/dummies` | **501 占位** |
-| `/control/map/facility` | 门/梯/灯（原 `/control/map` 的控制动作） |
-| `/control/map/layout` | 布局只读 |
-| `/control/map/export` | 导出只读 |
-| `/control/map/seed` | 种子 |
-| `/control/cassie` | CASSIE |
-
-### 扩展（非 RA 页）
-
-| 路径 | 说明 |
-|------|------|
-| `/control/console/command` | 控制台命令（原 `/control/command`） |
-| `/control/plugins` | 插件管理 |
-| `/control/plugins/slplayer` | SLPlayer（原 `/control/slplayer`） |
-| `/control/files/list|read|write` | 文件（受 `file_root`） |
-| `/control/logs` | 日志 |
-| `/control/reports` | 举报 |
-| `/control/audit/list` | 控制审计列表 |
-
-语音口仍为独立端口（默认 8082）；鉴权改为 API Key，ACL 键名 `voice:/ws`、`voice:/status`。WS 事件订阅 ACL：`ws:subscribe_events`。
+```bash
+curl -s -X POST "http://<host>:8081/control/moderation/kick" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"target":"PlayerName","reason":"违规"}'
+```
 
 ---
 
-## 旧路径对照（无兼容别名）
+## 2.5 → 2.6 路径对照
 
-| 旧（2.5） | 新（preview 2.6） |
-|-----------|-------------------|
+| 2.5 | 2.6 |
+|-----|-----|
 | `/control/command` | `/control/console/command` |
 | `/control/player/kick` 等 | `/control/moderation/...` |
 | `/control/player/teleport` | `/control/admin/teleport` |
 | `/control/player/effect` | `/control/player/effects` |
 | `/control/player/state` | `/control/admin/state` |
-| `/control/map` | `/control/map/facility`（控制）+ `layout`/`seed`/`export` |
+| `/control/map`（混用） | `map/facility`（写）+ `layout`/`export`/`seed`（读） |
 | `/control/warhead` / `wave` | `/control/round/warhead` / `wave` |
 | `/control/ban_*` | `/control/moderation/ban_*` |
 | `/control/slplayer` | `/control/plugins/slplayer` |
 
-未登记在 catalog 中的旧 path：鉴权通过后常先被 ACL 拦成 **403**（不是稳定版语义下的业务 404）。
+无兼容别名；旧 path 在鉴权通过后多被 ACL 判为 **403**。
 
 ---
 
-## 第三方迁移清单
+## 语音口（8082）
 
-1. 只读监控：继续 `verify_token` + `/get_sl_data`  
-2. 控制台 / 机器人：换 Bearer Key；删掉 `X-Control-Token`  
+鉴权同控制面（Bearer / `X-SLDataAPI-Key`），**不要**在 URL 带 key。
+
+| 路径 | ACL |
+|------|-----|
+| `GET /ws`（升级 WS） | `voice:/ws` |
+| `GET /status` | `voice:/status` |
+
+帧格式见 [[Voice-Forwarding]]。
+
+---
+
+## 迁移清单
+
+1. 监控/机器人只读：继续 `verify_token` + `/get_sl_data`  
+2. 控制客户端：改用 API Key 请求头；删除 `X-Control-Token`  
 3. 按上表改 path  
-4. duty Key 不能踢人/传送/跑控制台——是设计如此  
-5. 丢失 Key 只能 revoke + create  
-
-更细的联调说明见对应 Pre-release 说明与 DevKit；契约讨论以本 wiki 页 + preview 分支代码为准。
+4. 为不同职责创建多把 Key（`duty` vs `admin` + override）  
+5. 丢失 Key：本地 `revoke` + `create`，无法从服务器导出明文  

@@ -1,11 +1,17 @@
-# HTTP 接口参考
+# HTTP 接口参考（稳定 2.5.x · `main`）
 
-所有接口基于裸 HTTP（默认端口 8081），无 TLS。鉴权见 [[Security-Model]]。
+> **预览 2.6**（API Key + RA 路径）见 [[Preview-HTTP-API]]，本文档**不**适用于 `preview/v2.6.0-DevOnly`。
 
-**鉴权**：数据接口用 `verify_token`（URL 参数 `?token=`）；控制接口用 `control_token`（请求头 `X-Control-Token`）。
-下文示例中 `YOUR_VERIFY_TOKEN` / `YOUR_CONTROL_TOKEN` 为占位符，请替换为实际 token；`<服务器IP>` 替换为实际地址。
+裸 HTTP（默认 8081），无 TLS。鉴权见 [[Security-Model]]。
 
-**响应统一格式**：`{"success": true/false, "message": "...", "data": {...}}`。`success:false` 时 `data` 为 null，错误原因在 `message`。
+| 接口 | 鉴权 |
+|------|------|
+| `GET /get_sl_data` | `?token=<verify_token>` |
+| `POST /control/*` | 请求头 `X-Control-Token: <control_token>` |
+
+占位符：`YOUR_VERIFY_TOKEN` / `YOUR_CONTROL_TOKEN` / `<服务器IP>`。
+
+响应：`{"success": true/false, "message": "...", "data": {...}}`（失败时 `data` 多为 null）。
 
 ---
 
@@ -48,18 +54,9 @@ curl -s "http://<服务器IP>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
 | `players` | 仅包含已分配职业的真实玩家，排除 NPC/Dummy |
 | `dntof_plugins` | DNT_OF 系列插件（SLPlayer / OmegaWarhead）运行时信息；对应插件未加载时子字段为 `null` |
 
-**数据刷新机制**：
+**刷新：** 启用即采一次；之后每 `push_interval_seconds`（默认 8s）刷新；回合阶段变化时额外刷新；**核弹**字段每次请求实时读。地图布局每回合采集，`/control/map` 的 `seed` 与布局对应。
 
-- 插件启用时立即采集一次数据（无需等待第一个刷新周期）
-- 之后每隔 `push_interval_seconds` 秒刷新一次缓存（默认 8 秒）
-- 回合开始 / 结束 / 等待玩家阶段切换时立即触发一次额外刷新
-- 核弹倒计时在每次 HTTP 请求时实时读取，不受刷新间隔影响，始终与游戏内同步
-- 地图布局在每回合开始时采集（LCZ/HCZ 每回合随机）；`/control/map seed` 返回的 seed 与布局一一对应
-
-**玩家过滤规则**（不计入人数、不出现在玩家列表）：
-
-- 通过 `dummy` 命令或插件创建的 **NPC/Dummy 玩家**（`p.IsNpc == true`）与服务器主机（`p.IsHost == true`）
-- `RoleTypeId.None` 的玩家（回合开始瞬间尚未完成职业分配，下一个刷新周期会正常出现）
+**不计入玩家列表：** NPC/Dummy（`IsNpc`）、主机（`IsHost`）、`RoleTypeId.None`（分配前瞬态）。
 
 ---
 
@@ -507,8 +504,8 @@ curl -s -X POST "http://<服务器IP>:8081/control/files/write" \
 
 | HTTP 状态码 | 含义 |
 |------------|------|
-| `403` | token 错误/缺失，或该来源已被暴力破解锁定 |
-| `404` | 控制接口未启用（`control_enabled: false`）、ws 模式互斥拒绝，或端点不存在 |
-| `405` | 控制接口仅支持 POST |
-| `413` | 请求体超过 64KB |
-| `400/500` | 业务错误（响应 `message` 内附详情） |
+| `403` | token 错误/缺失，或 IP 因暴力尝试被临时锁定 |
+| `404` | `control_enabled: false`、当前为 WS 模式（`transport_mismatch`）、未知端点 |
+| `405` | 控制接口仅 POST |
+| `413` | body > 64KB |
+| `400` / `500` | 业务错误 / 内部错误（详情在 `message`；500 不暴露堆栈） |

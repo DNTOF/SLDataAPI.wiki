@@ -1,29 +1,32 @@
 # SLDataAPI Wiki
 
-**LabAPI 原生插件 · 数据查询 + 远程管理 + 语音取证**
+LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录音** · **事件 WS**
 
-## 页面导航
+## 导航
 
 | 页面 | 内容 |
 |------|------|
-| [[Architecture]] | 架构概览：模块划分、线程模型、数据流 |
-| [[HTTP-API]] | REST 接口完整参考（数据查询 + 全部控制端点） |
-| [[WS-Control-Protocol]] | WebSocket 长连接协议（call / events 双通道） |
-| [[Voice-Recording]] | 录音取证：文件格式、频道分轨、时间轴日志 |
-| [[Voice-Forwarding]] | 语音转发（SPY）：端点、帧格式、实现要点 |
-| [[Security-Model]] | 安全模型：鉴权、锁定分表、DoS 防护、责任边界 |
-| [[Configuration]] | 配置项完整参考（snake_case 键名 + 默认值） |
-| [[Building]] | 构建指南：依赖路径、签名、目录结构 |
-| [[Development-Guide]] | 开发者上手指南：结构、约定、端点流程、SSS UI、发布 |
-| [[Preview-HTTP-API]] | **Preview / DevOnly（v2.6 Kerckhoffs）**：双轨鉴权 + RA 重对齐控制路径（勿用于生产自动更新） |
+| [[Architecture]] | 模块、线程模型、数据流 |
+| [[HTTP-API]] | **稳定 2.5.x**：REST 参考（`control_token` + 旧路径） |
+| [[Preview-HTTP-API]] | **预览 2.6**：API Key、RA 对齐路径、迁移对照 |
+| [[WS-Control-Protocol]] | 控制 WebSocket（call / 事件） |
+| [[Voice-Forwarding]] | 语音 WS（SPY） |
+| [[Voice-Recording]] | 分轨 WAV + 时间轴 |
+| [[Security-Model]] | 鉴权、锁定、DoS、责任边界 |
+| [[Configuration]] | `config.yml` / `apikey.config` |
+| [[Building]] | 编译、路径、签名、发布 |
+| [[Development-Guide]] | 约定、加端点、SSS、测试 |
 
-## 当前版本
+## 版本线
 
-**稳定线 `main`：** **v2.5.4**（代号 GIS,GNSS,RS!）· LabAPI 原生插件 · .NET Framework 4.8
+| 分支 | 版本 | 控制鉴权 | 控制路径 |
+|------|------|----------|----------|
+| `main` | 2.5.4 | `control_token` + `X-Control-Token` | 扁平（见 [[HTTP-API]]） |
+| `preview/v2.6.0-DevOnly` | 2.6.0-preview-DevOnly | API Key + `apikey.config` | RA 对齐（见 [[Preview-HTTP-API]]） |
 
-**预览线 `preview/v2.6.0-DevOnly`：** **v2.6.0-preview-DevOnly**（代号 Kerckhoffs）· 见 [[Preview-HTTP-API]] · 11 月计划合入正式 2.6.0
+只读 `GET /get_sl_data` 两线均用 `verify_token`。
 
-## 相关链接
+## 链接
 
-- Issue: https://github.com/DNTOF/SLDataAPI/issues
-- Discussions: https://github.com/DNTOF/SLDataAPI/discussions
+- 仓库：https://github.com/DNTOF/SLDataAPI  
+- Issues：https://github.com/DNTOF/SLDataAPI/issues  
