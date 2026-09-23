@@ -14,7 +14,7 @@
 | `Config.cs` | `SLDataAPI` | `config.yml` 属性（snake_case） |
 | `Data/` | `SLDataAPI.Data` | HTTP/WS JSON DTO |
 | `Control/` | `SLDataAPI.Control` | 路由 `ControlController`、WS `WsControlService`、`ControlAuth`（verify_token 与锁定） |
-| `Auth/` | `SLDataAPI.Auth` | `ApiKeyService`、`EndpointAcl`、`RemoteCommandGuard` |
+| `Auth/` | `SLDataAPI.Auth` | `ApiKeyService`、`RemoteCommandGuard` |
 | `Commands/` | `SLDataAPI.Commands` | `sldataapi` / `apikey` LabAPI 命令（本地 only） |
 | `Services/` | `SLDataAPI.Services` | `HttpServer`、`DataCollector`、`MainThreadExecutor`、`ReportService`、`ControlLogService`… |
 | `Voice/` | `SLDataAPI.Voice` | SPY 转发 + 录音 |
@@ -44,7 +44,7 @@ if (err != null)
     return (400, Json(false, err.Message));
 ```
 
-纯文件、ACL、序列化可不派发。超时后设置取消标志，迟到的 action 不得再执行。
+纯文件、鉴权校验、序列化可不派发。超时后设置取消标志，迟到的 action 不得再执行。
 
 ### 3. 错误对外表述
 
@@ -73,11 +73,10 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 3. **实现** `XxxAction(string body)`：`Parse<T>` → 校验 → `MainThreadExecutor` → `(status, Json(...))`。  
 4. **鉴权**  
    - 2.5：`ControlAuth` + `control_token`（`HttpServer` / WS 握手）。  
-   - 2.6：`ApiKeyService.TryAuthenticate` + `EndpointAcl.IsAllowed(path, wantWrite)`；在 `EndpointAcl.DefaultCatalog` 登记新 path 的默认 bool。  
-5. **写操作判定**：若只读/写依赖 body，在 `EndpointAcl.IsWriteOperation` 补分支（影响 ACL 与审计）。  
-6. **审计**：侵入性写操作经 `ControlLogService`（若启用）。  
-7. **文档**：稳定 [[HTTP-API]]；预览 [[Preview-HTTP-API]]；各加一条 curl。  
-8. **WS**：无需 duplicate——`call.path` 与 HTTP 相同即自动兼容。
+   - 2.6：`ApiKeyService.TryAuthenticate`（Bearer / `X-SLDataAPI-Key`）。  
+5. **审计**：侵入性写操作经 `ControlLogService`（若启用）。  
+6. **文档**：稳定 [[HTTP-API]]；预览 [[Preview-HTTP-API]]；各加一条 curl。  
+7. **WS**：无需 duplicate——`call.path` 与 HTTP 相同即自动兼容。
 
 参考实现：`ReportsAction`、`MapFacilityAction`。
 
@@ -88,18 +87,6 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 ### 远程命令护栏
 
 `RemoteCommandGuard` 拦截经控制通道执行的 `sldataapi`/`slda`（含点前缀变体）。新增本地管理命令应注册在 `Commands/` 并默认拒绝远程。
-
-### API Key 确认
-
-`create`/`revoke` 走 `OperatorConfirmService` + `ConfirmPanel`（全屏 TUI）或退化 `[y/N]`。勿绕过确认路径。
-
----
-
-## 2.6 ACL 开发注意
-
-- `MergeEffective`：admin + `all_control_true` 仍尊重 `endpoint_catalog` 的 `false`。  
-- 前缀键以 `/` 结尾；`voice:/ws` 等非 HTTP path 单独键。  
-- 单元测试：`tests/SLDataAPI.Auth.Tests`（`EndpointAclTests`、`RemoteCommandGuardTests`）。
 
 ---
 
@@ -145,7 +132,7 @@ curl -s -X POST "http://127.0.0.1:8081/control/reports" \
 WS：2.6 握手带 Bearer；2.5 用 `?key=`。见 [[WS-Control-Protocol]]。
 
 ```bash
-dotnet test tests/SLDataAPI.Auth.Tests
+dotnet test tests/SLDataAPI.Auth.Tests   # RemoteCommandGuard 等
 ```
 
 ---

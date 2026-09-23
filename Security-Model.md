@@ -24,13 +24,12 @@
 | 凭据 | 用途 |
 |------|------|
 | `verify_token` | 仅 `/get_sl_data` |
-| API Key | 控制 HTTP/WS、语音、事件订阅 ACL |
+| API Key | 控制 HTTP/WS、语音、事件订阅 |
 
 - 磁盘仅存指纹；明文只在 `sldataapi apikey create` 时显示。  
 - 锁定表与 2.5 控制通道相同（与只读数据分表）。  
-- **401** vs **403**：未认证 / Key 错 → 401；Key 对但端点未授权 → 403。  
-- **远程禁发 Key**：`sldataapi` / `slda` 全子命令不能经 `/control/console/command` 或 WS call 执行；`create`/`revoke` 另需本地控制台人工确认（不可配置关闭）。  
-- **admin 非万能**：`endpoint_catalog` 为 `false` 的路径（远程控制台、插件、文件等）不随 admin 模板自动打开。
+- **401** vs **403**：未认证 / Key 错 → 401；Key 对但被拒绝（如远程执行 `sldataapi`）→ 403。  
+- **远程禁发 Key**：`sldataapi` / `slda` 全子命令不能经 `/control/console/command` 或 WS call 执行（`RemoteCommandGuard`）；`create`/`revoke` 仅本地控制台。
 
 详见 [[Preview-HTTP-API]]。
 
@@ -59,5 +58,5 @@
 
 - `control_enabled` 默认 **关**；非必要不启。  
 - 2.5：强随机 `control_token`，与 `verify_token` 分离。  
-- 2.6：按职责分 Key；慎用 `endpoints_override` 放开 console/files。  
+- 2.6：按需要分多把 Key；控制面凭据泄露即等同本机控制台权限。  
 - `/control/console/command`（2.6 路径）等同本机控制台——凭据泄露即沦陷。  

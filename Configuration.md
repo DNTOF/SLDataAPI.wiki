@@ -49,7 +49,6 @@
 | report_rate_window_minutes | int | 30 | |
 | control_log_enabled | bool | true | 侵入性操作审计 |
 | control_log_max_records | int | 500 | 0/负=不裁剪 |
-| api_key_confirm_timeout_seconds | int | 20 | Key create/revoke 确认（5–120） |
 
 ### 控制审计（control_log）
 
@@ -64,29 +63,15 @@
 与 `config.yml` 同目录；**勿手写明文 Key**（用 `sldataapi apikey create`）。
 
 ```yaml
-endpoint_catalog:
-  "/control/console/": false
-  "/control/plugins": false
-  # … 完整列表由插件首次生成
-
-templates:
-  duty:
-    description: "值班只读"
-    endpoints: { ... }
-  admin:
-    description: "管理"
-    endpoints: all_control_true   # 仍受 catalog false 约束
-
 keys:
   - id: bot-read
-    template: duty
+    template: duty          # create 时写入的标签（duty|admin）
     fingerprint: "sha256:..."
     created_at: "2026-..."
     note: ""
-    endpoints_override: {}        # 可选，覆盖单 Key 权限
 ```
 
-修改 `endpoint_catalog` / `templates` 后需重启或触发插件重载配置（Key 列表由命令维护）。
+Key 列表由 `sldataapi apikey` 命令维护；勿手改 fingerprint。
 
 ---
 

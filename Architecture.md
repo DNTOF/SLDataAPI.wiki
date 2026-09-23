@@ -11,7 +11,7 @@ SLDataAPI/
 ├── Log.cs
 ├── Data/                  # Models.cs · ControlModels.cs（DTO）
 ├── Control/               # ControlController · WsControlService · ControlAuth
-├── Auth/                  # ApiKeyService · EndpointAcl · RemoteCommandGuard（2.6）
+├── Auth/                  # ApiKeyService · RemoteCommandGuard（2.6）
 ├── Commands/              # sldataapi apikey *（仅本地执行）
 ├── Services/              # HttpServer · DataCollector · MainThreadExecutor · …
 ├── Voice/                 # VoiceService · VoiceRecorder
@@ -28,7 +28,7 @@ GET /get_sl_data
 
 POST /control/*
   → HttpServer → ApiKeyService（2.6）或 ControlAuth（2.5）
-  → EndpointAcl.IsAllowed → ControlController.Handle
+  → ControlController.Handle
   → MainThreadExecutor（游戏 API）→ JSON
 
 WS /control

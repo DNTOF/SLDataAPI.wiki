@@ -7,7 +7,7 @@
 | 版本 | 方式 |
 |------|------|
 | 2.5 | `GET /ws?key=control_token` 或 `X-Control-Token` |
-| 2.6 | 握手头 `Authorization: Bearer` / `X-SLDataAPI-Key`；ACL `voice:/ws`、`voice:/status` |
+| 2.6 | 握手头 `Authorization: Bearer` / `X-SLDataAPI-Key` |
 
 ## 端点
 

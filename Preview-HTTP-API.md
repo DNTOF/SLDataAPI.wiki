@@ -24,7 +24,7 @@ X-SLDataAPI-Key: <api_key>
 | HTTP | 含义 |
 |------|------|
 | `401` | Key 缺失/错误/锁定 |
-| `403` | Key 有效但 ACL 拒绝（含旧路径、未授权端点、远程执行 `sldataapi`） |
+| `403` | Key 有效但被拒绝（含旧路径、远程执行 `sldataapi`） |
 | `404` | `control_enabled: false`、传输模式互斥、未知路径 |
 | `405` | 非 POST |
 | `413` | body > 64KB |
@@ -39,21 +39,10 @@ sldataapi apikey list
 sldataapi apikey revoke <id>
 ```
 
-- `create` / `revoke`：**仅服务器本地**可执行；经 `/control/console/command` 或控制 WS **403**。  
-- 确认：LocalAdmin 整屏面板（Y/N，默认取消，`api_key_confirm_timeout_seconds` 超时=拒绝）。  
+- `create` / `revoke`：**仅服务器本地**可执行；经 `/control/console/command` 或控制 WS **403**（`RemoteCommandGuard`）。  
 - 落盘：仅 SHA-256 指纹（`sha256:…`），丢失明文只能 revoke 后重建。  
-- 审计 `control_log` 的 `actor` 为 Key 的 **id**。
-
-### 模板与 ACL
-
-- **duty**：玩家/地图/回合只读、日志与审计列表、`ws:subscribe_events`；默认无 moderation、admin、console、plugins、files、voice、cassie 等。  
-- **admin**：按 `endpoint_catalog` 展开；条目为 `true` 的授予，`false` **不**自动授予（即使 `all_control_true`）：
-  - `/control/console/`、`/control/plugins`、`/control/files/` 等为 `false`  
-  - 需对单把 Key 在 `keys[].endpoints_override` 显式放开  
-- 匹配规则：最长前缀；键以 `/` 结尾表示前缀；值可为 `true/false` 或 `{read, write}`。  
-- 非 HTTP 能力键：`voice:/ws`、`voice:/status`、`ws:subscribe_events`。
-
-`apikey.config` 结构见 [[Configuration]]#apikeyconfig预览-26。
+- 审计 `control_log` 的 `actor` 为 Key 的 **id**。  
+- 模板参数 `duty` / `admin` 仅作创建时标签；`apikey.config` 见 [[Configuration]]#apikeyconfig预览-26。
 
 ---
 
@@ -129,7 +118,7 @@ curl -s -X POST "http://<host>:8081/control/moderation/kick" \
 | `/control/ban_*` | `/control/moderation/ban_*` |
 | `/control/slplayer` | `/control/plugins/slplayer` |
 
-无兼容别名；旧 path 在鉴权通过后多被 ACL 判为 **403**。
+无兼容别名；旧 path 会 **404** 或 **403**，须按上表改 path。
 
 ---
 
@@ -137,10 +126,10 @@ curl -s -X POST "http://<host>:8081/control/moderation/kick" \
 
 鉴权同控制面（Bearer / `X-SLDataAPI-Key`），**不要**在 URL 带 key。
 
-| 路径 | ACL |
-|------|-----|
-| `GET /ws`（升级 WS） | `voice:/ws` |
-| `GET /status` | `voice:/status` |
+| 路径 | 说明 |
+|------|------|
+| `GET /ws`（升级 WS） | 语音流 |
+| `GET /status` | 说话状态 |
 
 帧格式见 [[Voice-Forwarding]]。
 
@@ -151,5 +140,5 @@ curl -s -X POST "http://<host>:8081/control/moderation/kick" \
 1. 监控/机器人只读：继续 `verify_token` + `/get_sl_data`  
 2. 控制客户端：改用 API Key 请求头；删除 `X-Control-Token`  
 3. 按上表改 path  
-4. 为不同职责创建多把 Key（`duty` vs `admin` + override）  
+4. 按需要创建多把 Key（`duty` / `admin` 标签）  
 5. 丢失 Key：本地 `revoke` + `create`，无法从服务器导出明文  
