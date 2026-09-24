@@ -1,32 +1,32 @@
 # 配置参考
 
-> 对齐 **2.6.0 PEAK**（`main` / tag `v2.6.0_PEAK`）。键名均为 **snake_case**（LabAPI `UnderscoredNamingConvention`）。
+对齐 **2.6.0 PEAK**。键名均为 **snake_case**（LabAPI `UnderscoredNamingConvention`）。
 
 ## 路径
 
 | 文件 | 位置 |
 |------|------|
 | `config.yml` | `LabAPI/configs/<端口或 global>/SLDataAPI/config.yml` |
-| `apikey.config` | 同上目录（**2.6**；首次启用控制面相关功能时生成） |
+| `apikey.config` | 同上目录（启用控制相关功能时生成/使用） |
 | `control_log.json` / `reports.json` | 同上目录 |
 | `update_check_state.json` | 同上目录（更新检查节流） |
-| `apikey_once_<id>.txt` | 同上目录（`sldataapi apikey create` 一次性明文；约 5 分钟后自动删） |
+| `apikey_once_<id>.txt` | 同上目录（`apikey create` 一次性明文；约 5 分钟后自动删） |
 | 插件启停 | `LabAPI/plugins/global/SLDataAPI/properties.yml`（可用 `/control/plugins` 代写） |
 
 ---
 
 ## 常见坑
 
-- 错误键名被**静默忽略**。  
-- **任一值格式错误**可能导致整文件回退默认（启动日志会打 YamlDotNet 行号）。  
-- `verify_token` / 旧 `control_token`：建议 ASCII 双引号包裹。裸值以 `*`/`&`/`!` 开头或含未引号 `#` 会破坏 YAML。  
-- 弯引号 `“”` 会进入 token 内容，导致鉴权失败。  
-- **弱 / 出厂 `verify_token` → fail-closed**（数据口关闭；控制面未开则不绑 HTTP），见 [[Security-Model]]。  
-- `control_token`：**已废弃**，写入会被忽略并警告；**不作为 live 鉴权**。控制面只认 API Key。
+- 错误键名被**静默忽略**。
+- **任一值格式错误**可能导致整文件回退默认（启动日志会打 YamlDotNet 行号）。
+- `verify_token`：建议 ASCII 双引号包裹。裸值以 `*`/`&`/`!` 开头或含未引号 `#` 会破坏 YAML。
+- 弯引号 `“”` 会进入 token 内容，导致鉴权失败。
+- **弱 / 出厂 `verify_token` → fail-closed**（数据口关闭；控制面未开则不绑 HTTP），见 [[Security-Model]]。
+- `control_token`：**已废弃**，写入会被忽略并警告；控制面只认 API Key。
 
 ---
 
-## config.yml（PEAK）
+## config.yml
 
 | 键 | 类型 | 默认 | 说明 |
 |----|------|------|------|
@@ -38,7 +38,7 @@
 | control_token | string | "" | **已废弃**，忽略并警告 |
 | control_transport | string | http | `http` \| `ws`，硬互斥 |
 | auto_update_check | bool | true | 检查 GitHub Release（启动 + 周期） |
-| auto_update_install | bool | true | 自动下 DLL；**未强签名构建拒绝安装**；跳过 prerelease |
+| auto_update_install | bool | true | 自动下 DLL；**未强签名构建拒绝安装**；跳过非正式 tag |
 | auto_update_check_interval_hours | int | 72 | 距上次检查不足则跳过；0=仅启动查一次 |
 | file_root | string | "" | 空=禁用 `/control/files/*` |
 | log_directory | string | "" | 空=自动探测 |
@@ -65,30 +65,30 @@
 
 ### 更新检查
 
-- `auto_update_check: true`：启动 + 默认每 72h 静默复查同一 GitHub Releases 通道。  
-- `auto_update_install`：仅稳定版；当前 DLL 未强签名时**拒绝自动安装**。  
+- `auto_update_check: true`：启动 + 默认每 72h 静默复查 GitHub Releases。
+- `auto_update_install`：仅稳定正式包；当前 DLL 未强签名时**拒绝自动安装**。
 - 节流状态写在 `update_check_state.json`。
 
 ### WebDAV
 
-- 默认关。启用后每局录音 zip 定稿可 PUT 到 `webdav_url`。  
-- **只接受 `https://`**；`http://` 会被拒绝并跳过上传。  
+- 默认关。启用后每局录音 zip 定稿可 PUT 到 `webdav_url`。
+- **只接受 `https://`**；`http://` 会被拒绝并跳过上传。
 - 不影响插件自身 HTTP/控制端口。
 
 ### 控制审计（control_log）
 
-记录写操作；不记录只读查询。2.6 路径见 [[HTTP-API]]；duty 对 `/control/audit/list` 有 ACL 限制，见 [[Security-Model]]。
+记录写操作；不记录只读查询。路径见 [[HTTP-API]]；duty 对 `/control/audit/list` 有 ACL 限制，见 [[Security-Model]]。
 
 ---
 
-## apikey.config（2.6.0 PEAK）
+## apikey.config
 
 与 `config.yml` 同目录；**勿手写明文 Key**（用 `sldataapi apikey create`）。
 
 ```yaml
 keys:
   - id: bot-read
-    template: duty          # create 时写入的标签（duty|admin）
+    template: duty          # create 时写入（duty|admin）
     fingerprint: "sha256:..."
     created_at: "2026-..."
     note: ""

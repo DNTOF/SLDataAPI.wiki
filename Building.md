@@ -1,5 +1,7 @@
 # 构建与发布
 
+对齐 **2.6.0 PEAK** 维护者流程。
+
 ## 环境
 
 - .NET SDK（能构建 `net48`）
@@ -32,23 +34,23 @@ dotnet build -c Release \
 
 ## 部署
 
-1. `SLDataAPI.dll` → `%AppData%/SCP Secret Laboratory/LabAPI/plugins/global/`  
-2. 依赖 → `LabAPI/dependencies/global/`（Harmony + Newtonsoft）  
+1. `SLDataAPI.dll` → `%AppData%/SCP Secret Laboratory/LabAPI/plugins/global/`
+2. 依赖 → `LabAPI/dependencies/global/`（Harmony + Newtonsoft）
 3. 重启游戏服务器；配置见 [[Configuration]]
 
 ## 自动更新（运行时）
 
 `auto_update_install` 从 GitHub Releases 拉取同名程序集，校验程序集名与签名。  
-**跳过** prerelease/draft 及 tag 含 `beta`/`alpha`/`rc`/`preview`/`dev` 等标识的版本。
+只安装**正式稳定包**：跳过 prerelease/draft，以及 tag 名含 `beta` / `alpha` / `rc` / `preview` / `dev` 等标识的版本。
 
 ## 发布检查清单（维护者）
 
-1. 更新 `Plugin.Version` 与用户可见版本字符串  
-2. `dotnet build -c Release` 无警告  
-3. 运行 `tests/SLDataAPI.Auth.Tests`（RemoteCommandGuard 等）  
-4. 打 Git tag，上传 Release 资产（`SLDataAPI.dll`）  
-5. 同步 Wiki：现行 2.6 改 [[HTTP-API]]；历史 2.5 对照改 [[Old-HTTP-API]]  
-6. `main` 与 `preview/*` 分支策略：预览功能在 preview 合入后再进稳定文档  
+1. 更新 `Plugin.Version` 与用户可见版本字符串（当前 **2.6.0** / **PEAK**）
+2. `dotnet build -c Release` 干净通过
+3. 运行相关单测（如 `tests/SLDataAPI.Auth.Tests`、Update、WebDav）
+4. 打 Git tag（如 `v2.6.0_PEAK`），上传 Release 资产（DLL、可选 DevKit、AdaptedPluginSample）
+5. 同步本 Wiki：现行接口改 [[HTTP-API]]；历史对照改 [[Old-HTTP-API]]
+6. 功能开发可走长期分支，**合入 `main` 并发正式包后再改稳定文档**
 
 ## 目录结构
 

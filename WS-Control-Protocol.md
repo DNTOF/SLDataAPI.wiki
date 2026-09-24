@@ -4,10 +4,14 @@ UTF-8 **JSON 文本帧**（非二进制）。`call` 与 HTTP POST **同 path、�
 
 **前提：** `control_enabled: true` 且 `control_transport: ws`。
 
-| 版本 | 握手鉴权 |
-|------|----------|
-| 2.5 `main` | `?key=<control_token>` 或 `X-Control-Token` |
-| 2.6 preview | `Authorization: Bearer` 或 `X-SLDataAPI-Key`（**无** URL token） |
+对齐 **2.6.0 PEAK**。
+
+## 握手鉴权
+
+| 版本 | 方式 |
+|------|------|
+| **2.6.0 PEAK（现行）** | `Authorization: Bearer <api_key>` 或 `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
+| 2.5.x（历史） | `?key=<control_token>` 或 `X-Control-Token`（见 [[Old-HTTP-API]]） |
 
 路径：`ws://<host>:8081/control`（别名 `/ws/control`）。
 
@@ -15,21 +19,13 @@ UTF-8 **JSON 文本帧**（非二进制）。`call` 与 HTTP POST **同 path、�
 
 ---
 
-## 连接示例
-
-**2.6：**
+## 连接示例（PEAK）
 
 ```javascript
 const ws = new WebSocket("ws://127.0.0.1:8081/control", {
   headers: { Authorization: "Bearer YOUR_API_KEY" }
 });
-// 浏览器无法自定义头时，用支持头的客户端（Node/wscat 等）
-```
-
-**2.5：**
-
-```javascript
-const ws = new WebSocket("ws://127.0.0.1:8081/control?key=YOUR_CONTROL_TOKEN");
+// 浏览器无法自定义握手头时，请用 Node / wscat 等客户端
 ```
 
 ---
@@ -52,7 +48,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control?key=YOUR_CONTROL_TOKEN");
 {"type":"call","reqId":"c1","path":"/control/console/command","body":{"command":"help"}}
 ```
 
-2.5 path 示例：`/control/command`。2.6 见 [[HTTP-API]]。
+现行 path 见 [[HTTP-API]]（勿再使用 2.5 扁平路径如 `/control/command`）。
 
 成功：
 
@@ -78,7 +74,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control?key=YOUR_CONTROL_TOKEN");
 ```
 
 确认：`events_subscribed` / `events_unsubscribed`。  
-2.6 需 Key 含 `ws:subscribe_events` 权限。
+需 Key 含 `ws:subscribe_events` 权限。
 
 ### event（S→C）
 
@@ -113,7 +109,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control?key=YOUR_CONTROL_TOKEN");
 | 码 | 含义 |
 |----|------|
 | HTTP 401 | 鉴权失败 / 锁定 |
-| HTTP 403 | 2.6：Key 无 WS 权限等 |
+| HTTP 403 | Key 无 WS 权限等 |
 | HTTP 404 | 未启用 / HTTP 模式互斥 |
 | HTTP 503 | 连接满 |
 | WS 1008 | 分片超时 |
