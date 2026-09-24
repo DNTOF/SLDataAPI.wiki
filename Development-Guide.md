@@ -1,8 +1,10 @@
 # 开发者指南
 
-面向在 SLDataAPI 仓库贡献功能的开发者。当前 **preview** 分支：`preview/v2.6.0-DevOnly`（2.6.0-preview-DevOnly）；稳定 **`main`**：2.5.4。
+面向在 SLDataAPI 仓库贡献功能的开发者。
 
-> 可选：发布包 `SLDataAPI-DevKit-*.zip` 内含 `sl-dataapi-dev` skill（与本 wiki 同源参考）。
+**当前正式版本：2.6.0 PEAK**（`main` / tag [`v2.6.0_PEAK`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.0_PEAK)）。
+
+> DevKit：Release 附件 [`SLDataAPI-DevKit-v2.6.0_PEAK.zip`](https://github.com/DNTOF/SLDataAPI/releases/download/v2.6.0_PEAK/SLDataAPI-DevKit-v2.6.0_PEAK.zip) 内含 `sl-dataapi-dev` skill 与冒烟脚本（与本 wiki 同源参考）。
 
 ---
 
@@ -14,13 +16,14 @@
 | `Config.cs` | `SLDataAPI` | `config.yml` 属性（snake_case） |
 | `Data/` | `SLDataAPI.Data` | HTTP/WS JSON DTO |
 | `Control/` | `SLDataAPI.Control` | 路由 `ControlController`、WS `WsControlService`、`ControlAuth`（verify_token 与锁定） |
-| `Auth/` | `SLDataAPI.Auth` | `ApiKeyService`、`RemoteCommandGuard` |
+| `Auth/` | `SLDataAPI.Auth` | `ApiKeyService`、`EndpointAcl`、`RemoteCommandGuard` |
 | `Commands/` | `SLDataAPI.Commands` | `sldataapi` / `apikey` LabAPI 命令（本地 only） |
-| `Services/` | `SLDataAPI.Services` | `HttpServer`、`DataCollector`、`MainThreadExecutor`、`ReportService`、`ControlLogService`… |
+| `Services/` | `SLDataAPI.Services` | `HttpServer`、`DataCollector`、`MainThreadExecutor`、`ReportService`、`ControlLogService`、`WebDavUploader`、`UpdateChecker`… |
 | `Voice/` | `SLDataAPI.Voice` | SPY 转发 + 录音 |
 | `Map/` | `SLDataAPI.Map` | seed/layout/export |
 | `Integrations/` | `SLDataAPI.Integrations` | EXILED 反射、SLPlayer/OmegaWarhead |
 | `Capture/` | `SLDataAPI.Capture` | 控制台输出 Harmony 补丁 |
+| `examples/AdaptedPluginSample/` | — | 适配插件注册示例（Release 可附带 DLL） |
 
 架构图与线程：[[Architecture]]。编译发布：[[Building]]。
 
@@ -35,11 +38,11 @@ LabAPI 事件 handler **必须**整体 try/catch，异常 `Log.Error` 后吞掉�
 ### 2. 主线程派发
 
 ```csharp
-var (status, json) = MainThreadExecutor.RunOnMainThread(() =>
+var result = MainThreadExecutor.RunOnMainThread(() =>
 {
     // Unity / Mirror API
     return (200, Json(true, "ok", data));
-}, out var err);
+}, out Exception err);
 if (err != null)
     return (400, Json(false, err.Message));
 ```
@@ -62,27 +65,26 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 // ===== 举报（v2.5.4 推出）=====
 ```
 
-`Plugin.Version` 为单一真相；README/Wiki 与 release tag 对齐。
+`Plugin.Version` 为单一真相（当前 **2.6.0**，代号 **PEAK**）；README/Wiki 与 release tag 对齐。
 
 ---
 
 ## 添加控制端点（完整流程）
 
 1. **`Data/ControlModels.cs`**：新增请求类（JSON 属性 snake_case）。  
-2. **`ControlController.Handle`**：`switch` 注册 path（2.6 用 RA 对齐路径；2.5 维护旧路径直到弃用）。  
+2. **`ControlController.Handle`**：`switch` 注册 path（现行用 RA 对齐路径）。  
 3. **实现** `XxxAction(string body)`：`Parse<T>` → 校验 → `MainThreadExecutor` → `(status, Json(...))`。  
-4. **鉴权**  
-   - 2.5：`ControlAuth` + `control_token`（`HttpServer` / WS 握手）。  
-   - 2.6：`ApiKeyService.TryAuthenticate`（Bearer / `X-SLDataAPI-Key`）。  
+4. **鉴权**：`ApiKeyService.TryAuthenticate`（`Authorization: Bearer` / `X-SLDataAPI-Key`）+ `EndpointAcl`。  
 5. **审计**：侵入性写操作经 `ControlLogService`（若启用）。  
-6. **文档**：稳定 [[HTTP-API]]；预览 [[Preview-HTTP-API]]；各加一条 curl。  
+6. **文档**：更新 [[Preview-HTTP-API]]（现行 2.6.0 PEAK）；历史对照仍见 [[HTTP-API]]。  
 7. **WS**：无需 duplicate——`call.path` 与 HTTP 相同即自动兼容。
 
 参考实现：`ReportsAction`、`MapFacilityAction`。
 
 ### 501 占位
 
-未实现 RA 页：`Stub501("name")` 返回统一占位，便于路径先对齐。
+未实现 RA 页：`Stub501("name")` 返回统一占位。当前仍为 501：`/control/player/inventory`、`/control/dummies`。  
+**已 live（非 501）：** `/control/broadcast`、`/control/staffchat`。
 
 ### 远程命令护栏
 
@@ -109,31 +111,34 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 
 ## 本地测试
 
-**2.6 preview**（先 `sldataapi apikey create`）：
+先本地执行 `sldataapi apikey create <id> admin`，再：
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8081/control/reports" \
+curl -s -X POST "http://127.0.0.1:8081/control/broadcast" \
   -H "Authorization: Bearer <api_key>" \
   -H "Content-Type: application/json" \
-  -d '{"action":"list"}'
+  -d '{"message":"ping","duration":5}'
 
-curl -s "http://127.0.0.1:8081/get_sl_data?token=<verify_token>"
+curl -s "http://127.0.0.1:8081/get_sl_data" \
+  -H "Authorization: Bearer <verify_token>"
 ```
 
-**2.5 stable**：
+DevKit 冒烟：
+
+```powershell
+.\scripts\Test-ControlEndpoints.ps1 -BaseUrl http://127.0.0.1:8081 `
+  -VerifyToken "<verify_token>" -ApiKey "<admin_key>"
+```
+
+仅对**自有服务器**；勿把真实密钥写进脚本。
 
 ```bash
-curl -s -X POST "http://127.0.0.1:8081/control/reports" \
-  -H "X-Control-Token: <control_token>" \
-  -H "Content-Type: application/json" \
-  -d '{"action":"list"}'
+dotnet test tests/SLDataAPI.Auth.Tests
+dotnet test tests/SLDataAPI.Update.Tests
+dotnet test tests/SLDataAPI.WebDav.Tests
 ```
 
-WS：2.6 握手带 Bearer；2.5 用 `?key=`。见 [[WS-Control-Protocol]]。
-
-```bash
-dotnet test tests/SLDataAPI.Auth.Tests   # RemoteCommandGuard 等
-```
+WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 
 ---
 
@@ -141,13 +146,13 @@ dotnet test tests/SLDataAPI.Auth.Tests   # RemoteCommandGuard 等
 
 | 变更类型 | 分支 | Wiki |
 |----------|------|------|
-| 2.5 行为 | `main` | [[HTTP-API]]、[[Security-Model]]（control_token 段） |
-| 2.6 预览 | `preview/v2.6.0-DevOnly` | [[Preview-HTTP-API]]、鉴权相关页 |
+| 现行 2.6.0 PEAK | `main` | [[Preview-HTTP-API]]、[[Security-Model]]、[[Configuration]] |
+| 历史 2.5.x 对照 | （已归档行为） | [[HTTP-API]] |
 
-勿在稳定文档中写 2.6 路径为默认；README 在 preview 分支应链到 Preview 页。
+正式功能合入 `main` 后以本页与 [[Preview-HTTP-API]] 为准；勿再把 2.6 写成「仅 DevOnly 预览」。
 
 ---
 
 ## 发布
 
-见 [[Building]] 发布检查清单。Preview 包勿被生产服务器的 `auto_update_install` 当作稳定版拉取（tag 命名含 preview/dev）。
+见 [[Building]]。正式 Release 请用带 `key.snk` 的本机构建并核对公钥令牌后再上传附件。DevKit zip 与 DLL 一并挂到 tag `v2.6.0_PEAK`。
