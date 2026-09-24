@@ -77,7 +77,7 @@
 
 ### 控制审计（control_log）
 
-记录写操作；不记录只读查询。2.6 路径见 [[Preview-HTTP-API]]；duty 对 `/control/audit/list` 有 ACL 限制，见 [[Security-Model]]。
+记录写操作；不记录只读查询。2.6 路径见 [[HTTP-API]]；duty 对 `/control/audit/list` 有 ACL 限制，见 [[Security-Model]]。
 
 ---
 

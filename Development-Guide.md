@@ -76,7 +76,7 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 3. **实现** `XxxAction(string body)`：`Parse<T>` → 校验 → `MainThreadExecutor` → `(status, Json(...))`。  
 4. **鉴权**：`ApiKeyService.TryAuthenticate`（`Authorization: Bearer` / `X-SLDataAPI-Key`）+ `EndpointAcl`。  
 5. **审计**：侵入性写操作经 `ControlLogService`（若启用）。  
-6. **文档**：更新 [[Preview-HTTP-API]]（现行 2.6.0 PEAK）；历史对照仍见 [[HTTP-API]]。  
+6. **文档**：更新 [[HTTP-API]]（现行 2.6.0 PEAK）；历史对照仍见 [[Old-HTTP-API]]。  
 7. **WS**：无需 duplicate——`call.path` 与 HTTP 相同即自动兼容。
 
 参考实现：`ReportsAction`、`MapFacilityAction`。
@@ -146,10 +146,10 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 
 | 变更类型 | 分支 | Wiki |
 |----------|------|------|
-| 现行 2.6.0 PEAK | `main` | [[Preview-HTTP-API]]、[[Security-Model]]、[[Configuration]] |
-| 历史 2.5.x 对照 | （已归档行为） | [[HTTP-API]] |
+| 现行 2.6.0 PEAK | `main` | [[HTTP-API]]、[[Security-Model]]、[[Configuration]] |
+| 历史 2.5.x 对照 | （已归档行为） | [[Old-HTTP-API]] |
 
-正式功能合入 `main` 后以本页与 [[Preview-HTTP-API]] 为准；勿再把 2.6 写成「仅 DevOnly 预览」。
+正式功能合入 `main` 后以本页与 [[HTTP-API]] 为准；勿再把 2.6 写成「仅 DevOnly 预览」。
 
 ---
 

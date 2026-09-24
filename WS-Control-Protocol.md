@@ -52,7 +52,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control?key=YOUR_CONTROL_TOKEN");
 {"type":"call","reqId":"c1","path":"/control/console/command","body":{"command":"help"}}
 ```
 
-2.5 path 示例：`/control/command`。2.6 见 [[Preview-HTTP-API]]。
+2.5 path 示例：`/control/command`。2.6 见 [[HTTP-API]]。
 
 成功：
 

@@ -7,8 +7,8 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 | 页面 | 内容 |
 |------|------|
 | [[Architecture]] | 模块、线程模型、数据流 |
-| [[Preview-HTTP-API]] | **2.6.0 PEAK（现行）**：HTTP/控制 API（页名历史遗留） |
-| [[HTTP-API]] | **历史 2.5.x**：`control_token` + 旧扁平路径（仅供对照） |
+| [[HTTP-API]] | **2.6.0 PEAK（现行）**：HTTP / 控制 API |
+| [[Old-HTTP-API]] | **历史 2.5.x**：`control_token` + 旧扁平路径（仅供对照） |
 | [[WS-Control-Protocol]] | 控制 WebSocket（call / 事件） |
 | [[Voice-Forwarding]] | 语音 WS（SPY） |
 | [[Voice-Recording]] | 分轨 WAV + 时间轴 |
@@ -21,8 +21,8 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 
 | 分支 / 标签 | 版本 | 控制鉴权 | 控制路径 |
 |-------------|------|----------|----------|
-| `main` · tag `v2.6.0_PEAK` | **2.6.0 PEAK（现行正式）** | API Key + `apikey.config` | RA 对齐（见 [[Preview-HTTP-API]]） |
-| 历史 | 2.5.x Nexus 及更早 | `control_token` | 扁平（见 [[HTTP-API]]） |
+| `main` · tag `v2.6.0_PEAK` | **2.6.0 PEAK（现行正式）** | API Key + `apikey.config` | RA 对齐（见 [[HTTP-API]]） |
+| 历史 | 2.5.x Nexus 及更早 | `control_token` | 扁平（见 [[Old-HTTP-API]]） |
 | 历史预览 | `v2.6.0-preview-DevOnly` | API Key（已由 PEAK 取代） | 同 2.6 路径 |
 
 只读 `GET /get_sl_data` 使用强 `verify_token`（fail-closed）；控制面 / 语音 / 控制 WS 使用 API Key。

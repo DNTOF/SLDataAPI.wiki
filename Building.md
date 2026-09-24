@@ -47,7 +47,7 @@ dotnet build -c Release \
 2. `dotnet build -c Release` 无警告  
 3. 运行 `tests/SLDataAPI.Auth.Tests`（RemoteCommandGuard 等）  
 4. 打 Git tag，上传 Release 资产（`SLDataAPI.dll`）  
-5. 同步 Wiki：稳定线改 [[HTTP-API]]；预览线改 [[Preview-HTTP-API]]  
+5. 同步 Wiki：现行 2.6 改 [[HTTP-API]]；历史 2.5 对照改 [[Old-HTTP-API]]  
 6. `main` 与 `preview/*` 分支策略：预览功能在 preview 合入后再进稳定文档  
 
 ## 目录结构

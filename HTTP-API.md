@@ -1,511 +1,165 @@
-# HTTP 接口参考（稳定 2.5.x · `main`）
+# HTTP / 控制 API（现行 2.6.0 PEAK）
 
-> **预览 2.6**（API Key + RA 路径）见 [[Preview-HTTP-API]]，本文档**不**适用于 `preview/v2.6.0-DevOnly`。
+> **现行正式文档**：已合入 `main`、正式标签 **`v2.6.0_PEAK`** 的 HTTP / 控制 API。  
+> 历史 2.5.x（`control_token` + 旧扁平路径）见 [[Old-HTTP-API]]。  
+> Release：https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.0_PEAK
 
-裸 HTTP（默认 8081），无 TLS。鉴权见 [[Security-Model]]。
+---
 
-| 接口 | 鉴权 |
+## 鉴权（双轨）
+
+| 通道 | 凭据 | 配置 |
+|------|------|------|
+| `GET /get_sl_data`、`GET /plugins/adapted` 等数据口 | `verify_token` | `config.yml` |
+| `/control/*`、控制 WS、语音 `:8082` | API Key | `apikey.config`（与 `config.yml` 同目录） |
+
+### 数据口（verify_token）
+
+优先请求头（推荐）：
+
+```http
+Authorization: Bearer <verify_token>
+X-SLDataAPI-Token: <verify_token>
+X-SLDataAPI-Verify-Token: <verify_token>
+```
+
+`?token=` **仍兼容但已弃用**（会入访问日志），后续版本将移除。
+
+出厂 / 弱 `verify_token`（空、默认 `your_secret_token`、或未通过强度校验）→ **fail-closed**：数据口拒绝服务；若控制面也未启用则不绑定 HTTP 端口。详见 [[Security-Model]]。
+
+### 控制 / 语音（API Key）
+
+请求头（二选一）：
+
+```http
+Authorization: Bearer <api_key>
+X-SLDataAPI-Key: <api_key>
+```
+
+**已废弃（控制/语音）：** `control_token`、`X-Control-Token`、控制面 `?key=` / `?token=` → **401**。`control_token` 若仍写在 `config.yml` 会被启动警告后忽略，**不作为 live 鉴权**。
+
+| HTTP | 含义 |
 |------|------|
-| `GET /get_sl_data` | `?token=<verify_token>` |
-| `POST /control/*` | 请求头 `X-Control-Token: <control_token>` |
-
-占位符：`YOUR_VERIFY_TOKEN` / `YOUR_CONTROL_TOKEN` / `<服务器IP>`。
-
-响应：`{"success": true/false, "message": "...", "data": {...}}`（失败时 `data` 多为 null）。
-
----
-
-## 只读数据接口
-
-### `GET /get_sl_data?token=<verify_token>`
-
-返回服务器实时状态快照：人数、回合、核弹、玩家列表（含坐标）、DNT_OF 系列插件状态。核弹字段仅在回合进行中实时读取，其余字段来自定时快照（每 `push_interval_seconds` 刷新）。
-
-```bash
-curl -s "http://<服务器IP>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
-```
-
-```json
-{"success":true,"server_name":"我的服务器","online":true,"players_count":0,"max_players":32,
- "round_started":false,"round_duration":0,"current_phase":"等待开始",
- "nuke_status":"未激活","nuke_countdown":0,"voice_port":8082,
- "d_count":0,"foundation_count":0,"scp_count":0,"spectator_count":0,"ping":0,
- "players":[],
- "dntof_plugins":{"sl_player":{"present":true,"source_mode":"local","remote_url":null,"now_playing":null},
-                  "omega_warhead":{"present":true,"phase":"none","coin_holders":[],"controller_holder":null,"countdown":null}}}
-```
-
-**字段说明：**
-
-| 字段 | 说明 |
-|------|------|
-| `server_name` | 服务器名称（含颜色/大小标签原始文本） |
-| `players_count` / `max_players` | 当前人数 / 上限 |
-| `round_started` | 回合是否已开始 |
-| `round_duration` | 回合已进行秒数 |
-| `current_phase` | 当前阶段（等待开始 / 进行中等） |
-| `nuke_status` | `未激活` / `倒计时:XX秒` / `已爆炸` |
-| `nuke_countdown` | 核弹倒计时秒数（实时值，不受刷新间隔影响） |
-| `voice_port` | 语音转发端口 |
-| `d_count` / `foundation_count` / `scp_count` / `spectator_count` | 各阵营人数（D 级含混沌分裂者） |
-| `ping` | 所有真实玩家平均延迟（ms） |
-| `players[].steam_id` | 玩家 SteamID（`p.UserId`） |
-| `players[].x/y/z` | 玩家世界坐标（地图追踪用，只取平面 x/z + 高度 y） |
-| `players` | 仅包含已分配职业的真实玩家，排除 NPC/Dummy |
-| `dntof_plugins` | DNT_OF 系列插件（SLPlayer / OmegaWarhead）运行时信息；对应插件未加载时子字段为 `null` |
-
-**刷新：** 启用即采一次；之后每 `push_interval_seconds`（默认 8s）刷新；回合阶段变化时额外刷新；**核弹**字段每次请求实时读。地图布局每回合采集，`/control/map` 的 `seed` 与布局对应。
-
-**不计入玩家列表：** NPC/Dummy（`IsNpc`）、主机（`IsHost`）、`RoleTypeId.None`（分配前瞬态）。
-
----
-
-## 控制接口
-
-> 全部控制端点：**仅 POST**，请求体 JSON，鉴权 `X-Control-Token` 头。WS 长连接模式下 HTTP 调用返回 404（`transport_mismatch` 协商信号），同一 `path`+`body` 走 WS call 信封语义完全一致。
-
-### `POST /control/command`
-
-执行服务器控制台命令。`output` 为命令直接返回值（点命令含完整回显），`console` 为 Harmony 捕获的控制台管线输出。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/command" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"command":"help"}'
-```
-
-```json
-{"success":true,"message":"已执行",
- "data":{"output":"Command list:\r\nquery - Manages query client connections.\r\nbuffer - Returns TcpConsole buffers sizes.\r\n...","console":"..."}}
-```
-
-点命令（`.m`、`.music` 等）以主机玩家身份直连执行：
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/command" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"command":".m"}'
-```
-
-```json
-{"success":true,"message":"已执行",
- "data":{"output":"\n=== SLPlayer GUI 版 客户端指令 ===\n.music play [序号]     - 播放指定歌曲\n.music next            - 切换到下一首\n..."}}
-```
-
-### `POST /control/player/kick`
-
-踢出玩家。target 支持 PlayerId / UserId / IP / 昵称模糊匹配。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/kick" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName","reason":"违规"}'
-```
-
-```json
-{"success":true,"message":"操作完成","data":null}
-```
-
-```json
-{"success":false,"message":"找不到玩家: PlayerName","data":null}
-```
-
-### `POST /control/player/ban`
-
-封禁玩家，`duration` 单位分钟（0=永久）。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/ban" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"76561198000000000","reason":"作弊","duration":1440}'
-```
-
-```json
-{"success":true,"message":"已封禁","data":null}
-```
-
-### `POST /control/player/role`
-
-设置玩家角色（RoleTypeId 枚举名）。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/role" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName","role":"ClassD"}'
-```
-
-```json
-{"success":true,"message":"操作完成","data":null}
-```
-
-### `POST /control/player/teleport`
-
-传送玩家到指定坐标。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/teleport" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName","x":90,"y":101,"z":42}'
-```
-
-```json
-{"success":true,"message":"操作完成","data":null}
-```
-
-### `POST /control/player/mute`
-
-语音禁言/解除。`mute_scope`: `voice`（全局，默认）| `intercom`（仅对讲机）；`persistent`: true=持久（写入本地静音存储，重连仍生效）/ false=临时（默认）。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/mute" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName","mute":true,"mute_scope":"voice","persistent":true}'
-```
-
-```json
-{"success":true,"message":"操作完成","data":null}
-```
-
-### `POST /control/player/msg`
-
-向玩家发送私聊提示（hint），`duration_seconds` 显示时长。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/msg" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName","message":"请文明发言","duration_seconds":5}'
-```
-
-```json
-{"success":true,"message":"操作完成","data":null}
-```
-
-### `POST /control/player/effect`
-
-施加状态效果（效果名兼容旧命名别名），`effect_duration` 秒。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/effect" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName","effect":"Bleeding","effect_duration":30}'
-```
-
-```json
-{"success":true,"message":"操作完成","data":null}
-```
-
-### `POST /control/player/state`
-
-查询/设置玩家状态（`godmode`/`bypass`/`health`/`intercom` 均为可选，不填则查询）。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/player/state" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"target":"PlayerName"}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"godmode":false,"bypass":false,"health":100,"intercom":false}}
-```
-
-```json
-{"success":false,"message":"找不到玩家: NoSuchPlayer999","data":null}
-```
-
-### `POST /control/round`
-
-回合控制：`restart`（立即重启）/ `end`（立即结束）/ `start`（立即开始）。⚠️ 有副作用，会打断当前对局。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/round" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"restart"}'
-```
-
-```json
-{"success":true,"message":"回合操作完成","data":null}
-```
-
-### `POST /control/cassie`
-
-CASSIE 播报。`translation` 非空时：语音播报 `message` 原文（含音效代码），游戏内字幕显示 `translation`（纯文本）——"英文播报 + 中文字幕"。⚠️ 会向全服播报。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/cassie" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"message":"Pitch_0_2 Attention all personnel","translation":"请全体人员注意"}'
-```
-
-```json
-{"success":true,"message":"CASSIE 播报已触发","data":null}
-```
-
-### `POST /control/warhead`
-
-核弹控制：`start`（启动）/ `stop`（停止）/ `detonate`（立即引爆）。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/warhead" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"start"}'
-```
-
-```json
-{"success":true,"message":"核弹操作完成","data":null}
-```
-
-### `POST /control/wave`
-
-重生波次控制（v2.5.4）。`faction`: `mtf` | `chaos`；`action`: `instant`（立即生成）/ `set`（设置剩余秒数与重生代币）/ `status`（查询）。instant/set ⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/wave" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"faction":"mtf","action":"status"}'
-```
-
-```json
-{"success":true,"message":"ok","data":{"faction":"mtf","time_left":330.0,"tokens":1}}
-```
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/wave" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"faction":"mtf","action":"instant"}'
-```
-
-```json
-{"success":true,"message":"ok","data":{"faction":"mtf","time_left":0.0}}
-```
-
-### `POST /control/map`
-
-地图信息与控制。`action`:
-- `seed`：当前地图种子
-- `layout`：房间布局（含坐标/朝向/边界）
-- `doors`：门控制（`door_type` + `scope`: `type`/`all`/`all_not_list` + `lock_door`/`open_door`）⚠️
-- `elevators`：电梯控制（`elevator_type` + `command`: `up`/`down`/`send` + `level`）⚠️
-- `lights`：灯光控制（`room_type` + `lights_off` + `duration`）⚠️
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/map" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"layout"}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"seed":1302484298,"ready":true,"count":103,
-         "bounds":{"min_x":-240.0,"max_x":255.0,"min_z":-240.0,"max_z":255.0},
-         "rooms":[{"name":"LczToilets","zone":"LightContainment","shape":"Straight","ax":90.0,"az":30.0,"aw":15.0,"ad":15.0,"grid_scale":15.0,"x":90.0,"z":42.4,"y":101.6,"w":15.2,"d":10.0}, "..."]}}
-```
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/map" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"elevators","elevator_type":"Nuke01","command":"send","level":0}'
-```
-
-```json
-{"success":true,"message":"已向 1/1 部电梯发送 直达 0 层 指令",
- "data":{"scope":"type","elevator_type":"Nuke01","command":"send","level":0,"moved":1,"invalid":0,"total":1}}
-```
-
-### `POST /control/map/export`
-
-导出地图原始数据（atlas RGBA base64、glyph_pairs、zone_candidates 等），供外部重建地图。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/map/export" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"grid_scale":15.0,"seed":1302484298,
-         "atlases":[{"name":"HC_1_clark","width":32,"height":32,"rgba":"ZGRk/2RkZP9kZGT/..."}],
-         "glyph_pairs":[],"zone_candidates":[]}}
-```
-
-### `POST /control/reports`（v2.5.4 推出 · 代号 GIS,GNSS,RS!）
-
-举报记录管理（需 `report_enabled: true`，玩家在 SSS 面板提交）。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/reports" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"list"}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":[{"id":"85149ac2b9374245a845c557627cc3f5",
-          "reporter_steam64":"76561198000000000","reporter_name":"举报人昵称",
-          "reporter_ip":"1.2.3.4",
-          "target_steam64":"76561198000000001","target_name":"被举报人昵称",
-          "reason":"违规行为描述","reported_at":"2026-08-26T16:17:05.4402075Z",
-          "status":"pending"}]}
-```
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/reports" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"handle","id":"85149ac2b9374245a845c557627cc3f5"}'
-```
-
-```json
-{"success":true,"message":"已标记为已处理","data":null}
-```
-
-```json
-{"success":false,"message":"未找到该记录或该记录已处理","data":null}
-```
-
-### `POST /control/slplayer`
-
-SLPlayer 音乐控制（需服务器装有 SLPlayer）。`action`: `status`/`list`/`play`/`next`/`stop`/`volume`/`shuffle`/`reload`/`fetch`。播放类操作 ⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/slplayer" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"status"}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"playing":false,"index":-1,"song":null,"elapsed_seconds":0,"duration_seconds":0,
-         "volume":50,"shuffle":false,"source":"local","remote_url":null,
-         "playlist_count":1,"playlist":[{"index":0,"display":"歌名 - 歌手","duration":230}]}}
-```
-
-### `POST /control/plugins`
-
-插件管理。空 body 或 `action` 省略 = 列表；`stage`（暂存启停）/ `clear`（清空暂存）/ `apply`（写入生效，LabAPI 插件需重启）/ `reload`（热重载配置）。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/plugins" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"count":19,
-         "plugins":[{"name":"SLDataAPI","author":"DNT_OF","version":"2.5.4.0",
-                     "prefix":"","priority":"255","enabled":true,"self":true,"staged":null,"source":"labapi"},
-                    {"name":"SomePlugin","author":"Author","version":"1.0.0.0",
-                     "prefix":"","priority":"Medium","enabled":true,"self":false,"staged":null,"source":"labapi"}]}}
-```
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/plugins" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"action":"stage","name":"SomePlugin","enabled":false}'
-```
-
-```json
-{"success":true,"message":"已暂存","data":null}
-```
-
-### `POST /control/ban_list`
-
-游戏封禁列表（仅 IP/SteamID 封禁，不含操作日志）。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/ban_list" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{}'
-```
-
-```json
-{"success":true,"message":"ok","data":{"count":0,"bans":[]}}
-```
-
-### `POST /control/ban/add`
-
-添加封禁（`userId` 为 Steam64 或 IP）。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/ban/add" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"userId":"76561198000000000","reason":"作弊","duration":1440}'
-```
-
-```json
-{"success":true,"message":"已封禁","data":null}
-```
-
-### `POST /control/ban/revoke`
-
-解除封禁。⚠️ 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/ban/revoke" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"userId":"76561198000000000"}'
-```
-
-```json
-{"success":true,"message":"已解除封禁","data":null}
-```
-
-### `POST /control/logs`
-
-读取服务器日志尾部。`lines`（默认 200）、`filter`、`path`、`action=list`（列出全部可用日志文件）。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/logs" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"lines":5}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"file":"LocalAdmin Log 2026-08-28 21.53.00.txt",
-         "path":"...\\AppData\\Roaming\\SCP Secret Laboratory\\LocalAdminLogs\\7777\\LocalAdmin Log 2026-08-28 21.53.00.txt",
-         "total":5,
-         "lines":["[2026-08-28 21:53:19.806 +08:00] [STDOUT] ...", "..."]}}
-```
-
-### `POST /control/files/list | read | write`
-
-文件管理（受 `file_root` 白名单限制，防路径穿越与 NTFS ADS）。⚠️ write 有副作用。
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/files/list" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"path":"."}'
-```
-
-```json
-{"success":true,"message":"ok",
- "data":{"path":".","entries":[{"name":"config.yml","size":2048,"is_dir":false,"modified":"2026-08-28T12:00:00Z"}]}}
-```
-
-```bash
-curl -s -X POST "http://<服务器IP>:8081/control/files/write" \
-  -H "X-Control-Token: YOUR_CONTROL_TOKEN" -H "Content-Type: application/json" \
-  -d '{"path":"notes.txt","content":"hello"}'
-```
-
-```json
-{"success":true,"message":"ok","data":null}
-```
-
-```json
-{"success":false,"message":"文件端点未启用（服务器未配置 FileRoot）","data":null}
-```
-
----
-
-## 错误响应速查
-
-| HTTP 状态码 | 含义 |
-|------------|------|
-| `403` | token 错误/缺失，或 IP 因暴力尝试被临时锁定 |
-| `404` | `control_enabled: false`、当前为 WS 模式（`transport_mismatch`）、未知端点 |
-| `405` | 控制接口仅 POST |
+| `401` | Key 缺失/错误/锁定 |
+| `403` | Key 有效但被拒绝（含旧路径、远程执行 `sldataapi`、ACL） |
+| `404` | `control_enabled: false`、传输模式互斥、未知路径 |
+| `405` | 非 POST |
 | `413` | body > 64KB |
-| `400` / `500` | 业务错误 / 内部错误（详情在 `message`；500 不暴露堆栈） |
+| `501` | 已知占位（如 inventory / dummies） |
+
+响应体仍为 `{success, message, data}`。
+
+### Key 生命周期
+
+```text
+sldataapi apikey create <id> <duty|admin> [note]   # 明文写入一次性文件；命令只回路径
+sldataapi apikey list
+sldataapi apikey revoke <id>
+```
+
+- `create` / `revoke` / `list`：**仅服务器本地**可执行；经 `/control/console/command` 或控制 WS **拒绝**（`RemoteCommandGuard` + 远程执行上下文）。  
+- 落盘：仅 SHA-256 指纹（`sha256:…`），丢失明文只能 revoke 后重建。  
+- 审计 `control_log` 的 `actor` 为 Key 的 **id**。  
+- 模板 `duty` / `admin` 影响默认 ACL（duty 默认不可全量读审计 body）。`apikey.config` 见 [[Configuration]]。
+
+---
+
+## 只读数据
+
+```bash
+# 推荐：请求头
+curl -s "http://<host>:8081/get_sl_data" \
+  -H "Authorization: Bearer YOUR_VERIFY_TOKEN"
+
+# 兼容（已弃用）
+curl -s "http://<host>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
+```
+
+适配插件发现：`GET /plugins/adapted`（同数据口鉴权）。字段与刷新机制同历史 [[Old-HTTP-API]]#只读数据接口。
+
+---
+
+## 控制端点（POST + JSON）
+
+`control_transport: ws` 时 HTTP `/control/*` → **404** + `transport_mismatch`。
+
+```bash
+curl -s -X POST "http://<host>:8081/control/map/layout" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### 路径一览
+
+| 分组 | 路径 | 备注 |
+|------|------|------|
+| Player | `/control/player/data` · `role` · `effects` · `inventory` | `inventory` → **501** |
+| Moderation | `/control/moderation/kick` · `ban` · `mute` · `msg` · `ban_list` · `ban/add` · `ban/revoke` | |
+| Admin | `/control/admin/teleport` · `state` | |
+| Broadcast | `/control/broadcast` · `/control/staffchat` | **已实现（live）**；admin 默认开，duty 默认关 |
+| Round | `/control/round` · `round/warhead` · `round/wave` | |
+| Map | `/control/map/facility` · `layout` · `export` · `seed` | |
+| Other | `/control/cassie` · `/control/dummies` | `dummies` → **501** |
+| 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `reports` · `audit/list` | |
+
+示例（全服广播）：
+
+```bash
+curl -s -X POST "http://<host>:8081/control/broadcast" \
+  -H "Authorization: Bearer YOUR_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"服务器维护通知","duration":10}'
+```
+
+示例（管理聊天）：
+
+```bash
+curl -s -X POST "http://<host>:8081/control/staffchat" \
+  -H "Authorization: Bearer YOUR_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"值班备注"}'
+```
+
+示例（控制台 / 踢人）同前，将鉴权头换成 API Key、路径用上表。
+
+---
+
+## 2.5 → 2.6 路径对照
+
+| 2.5 | 2.6 |
+|-----|-----|
+| `/control/command` | `/control/console/command` |
+| `/control/player/kick` 等 | `/control/moderation/...` |
+| `/control/player/teleport` | `/control/admin/teleport` |
+| `/control/player/effect` | `/control/player/effects` |
+| `/control/player/state` | `/control/admin/state` |
+| `/control/map`（混用） | `map/facility`（写）+ `layout`/`export`/`seed`（读） |
+| `/control/warhead` / `wave` | `/control/round/warhead` / `wave` |
+| `/control/ban_*` | `/control/moderation/ban_*` |
+| `/control/slplayer` | `/control/plugins/slplayer` |
+
+无兼容别名；旧 path 会 **404** 或 **403**。
+
+---
+
+## 语音口（8082）
+
+鉴权同控制面（Bearer / `X-SLDataAPI-Key`），**不要**在 URL 带 key。
+
+| 路径 | 说明 |
+|------|------|
+| `GET /ws`（升级 WS） | 语音流 |
+| `GET /status` | 说话状态 |
+
+帧格式见 [[Voice-Forwarding]]。可选 WebDAV 定稿 zip 上传（仅 **https://**）见 [[Configuration]]。
+
+---
+
+## 迁移清单
+
+1. 只读：设置**强** `verify_token`；改用请求头，少用 `?token=`  
+2. 控制客户端：改用 API Key 请求头；删除 `X-Control-Token` / `control_token`  
+3. 按上表改 path；`broadcast` / `staffchat` 已可用（非 501）  
+4. 按需要创建多把 Key（`duty` / `admin`）  
+5. 丢失 Key：本地 `revoke` + `create`  

@@ -51,7 +51,7 @@
 - **只接受 `https://`**；`http://` 校验失败并跳过（防 Basic Auth 明文）。  
 - 密码与 Authorization 头不写日志。
 
-详见 [[Preview-HTTP-API]]、[[Configuration]]。
+详见 [[HTTP-API]]、[[Configuration]]。
 
 ---
 
@@ -62,7 +62,7 @@
 | `verify_token` | `GET /get_sl_data` |
 | `control_token` | 控制 / 语音（**PEAK 已废弃**） |
 
-2.5 文档与路径见 [[HTTP-API]]（仅供未升级服对照）。
+2.5 文档与路径见 [[Old-HTTP-API]]（仅供未升级服对照）。
 
 ---
 
