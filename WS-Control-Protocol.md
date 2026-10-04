@@ -4,22 +4,22 @@ UTF-8 **JSON 文本帧**（非二进制）。`call` 与 HTTP POST **同 path、�
 
 **前提：** `control_enabled: true` 且 `control_transport: ws`。
 
-对齐 **2.6.0 PEAK**。
+对齐 **2.6.1 RIDGE**（握手与消息格式同 2.6.0 PEAK；`hello` 多了 `beta` 字段）。
 
 ## 握手鉴权
 
 | 版本 | 方式 |
 |------|------|
-| **2.6.0 PEAK（现行）** | `Authorization: Bearer <api_key>` 或 `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
+| **2.6.x（现行）** | `Authorization: Bearer <api_key>` 或 `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
 | 2.5.x（历史） | `?key=<control_token>` 或 `X-Control-Token`（见 [[Old-HTTP-API]]） |
 
-路径：`ws://<host>:8081/control`（别名 `/ws/control`）。
+路径：`ws://<host>:8081/control`（别名 `/ws/control`），与数据口共用 `http_port`。改 `control_transport` 后须重启服务器。
 
 `control_transport: http` 时握手 **404** + `{"code":"transport_mismatch","use":"http"}`。
 
 ---
 
-## 连接示例（PEAK）
+## 连接示例
 
 ```javascript
 const ws = new WebSocket("ws://127.0.0.1:8081/control", {
@@ -35,8 +35,10 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 ### hello（S→C）
 
 ```json
-{"type":"hello","server":"SLDataAPI","version":"2.6.0.0","endpoints":"/control/*"}
+{"type":"hello","server":"SLDataAPI","version":"2.6.1","endpoints":"/control/*","beta":[]}
 ```
+
+`version` 为插件版本（`Plugin.Version`）。`beta`（2.6.1 起）列出已开启的内测能力：`adapted_actions`（`beta_adapted_plugin_actions`）、`file_chunks`（`beta_file_root_ws`）；都没开时为 `[]`。2.6.0 没有该字段，客户端应按「缺失 = 无内测能力」处理。详见 [[Beta-Features]]。
 
 ### ping / pong
 
@@ -48,7 +50,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 {"type":"call","reqId":"c1","path":"/control/console/command","body":{"command":"help"}}
 ```
 
-现行 path 见 [[HTTP-API]]（勿再使用 2.5 扁平路径如 `/control/command`）。
+现行 path 见 [[HTTP-API]]（勿再使用 2.5 扁平路径如 `/control/command`）。内测端点（`/control/adapted/...`、`files/stat|read_chunk|write_chunk`）同样走 `call`，见 [[Beta-Features]]；分块读写时单块请控制在 160KB 原始字节以内，保证 base64 后不超过 256KB 单消息上限。
 
 成功：
 

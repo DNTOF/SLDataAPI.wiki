@@ -2,7 +2,7 @@
 
 `voice_record_enabled: true` 且 `voice_enabled: true` 时，每局结束写入目录（默认 `%AppData%/SCP Secret Laboratory/SLDataAPI/VoiceRecords`）。
 
-对齐 **2.6.0 PEAK**。
+对齐 **2.6.x**（2.6.1 RIDGE 无录音变更）。
 
 ## 产物
 

@@ -1,7 +1,7 @@
 # 架构概览
 
 .NET Framework 4.8 · LabAPI 原生插件 · 单程序集 `SLDataAPI.dll`。  
-对齐 **2.6.0 PEAK**。
+对齐 **2.6.1 RIDGE**（预发布；结构与 2.6.0 PEAK 相同，另含 `Services/FileSandbox.cs`、`Services/FileUploadSessions.cs` 与 [[Beta-Features]] 的内测端点）。
 
 ## 目录与命名空间
 

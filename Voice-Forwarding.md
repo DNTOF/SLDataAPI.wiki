@@ -2,13 +2,15 @@
 
 `voice_enabled: true` 时在 **voice_port**（默认 8082）提供实时语音。全频道 Opus 解码为 **48kHz 单声道 float32 PCM**。
 
-对齐 **2.6.0 PEAK**。
+> `voice_port` 被其他程序占用时语音服务启动失败（当前无自动回退，日志会报错）；换一个空闲端口并重启。
+
+对齐 **2.6.x**（2.6.1 RIDGE 无语音变更）。
 
 ## 鉴权
 
 | 版本 | 方式 |
 |------|------|
-| **2.6.0 PEAK（现行）** | 握手头 `Authorization: Bearer` / `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
+| **2.6.x（现行）** | 握手头 `Authorization: Bearer` / `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
 | 2.5.x（历史） | `GET /ws?key=<control_token>` 或 `X-Control-Token` |
 
 ## 端点

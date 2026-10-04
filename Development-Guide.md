@@ -2,9 +2,9 @@
 
 面向在 SLDataAPI 仓库贡献功能的开发者。
 
-**当前正式版本：2.6.0 PEAK**（`main` / tag [`v2.6.0_PEAK`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.0_PEAK)）。
+**`main` 当前版本：2.6.1 RIDGE**（预发布，tag [`v2.6.1_RIDGE`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_RIDGE)，正式发布后可用）；稳定版 **2.6.0 PEAK**（tag [`v2.6.0_PEAK`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.0_PEAK)）。
 
-DevKit：Release 附件 [`SLDataAPI-DevKit-v2.6.0_PEAK.zip`](https://github.com/DNTOF/SLDataAPI/releases/download/v2.6.0_PEAK/SLDataAPI-DevKit-v2.6.0_PEAK.zip)（`sl-dataapi-dev` skill + 冒烟脚本）。
+DevKit：Release 附件 `SLDataAPI-DevKit-v2.6.1_RIDGE.zip`（含内测端点清单；2.6.1 Release 发布后可下载）或 [`SLDataAPI-DevKit-v2.6.0_PEAK.zip`](https://github.com/DNTOF/SLDataAPI/releases/download/v2.6.0_PEAK/SLDataAPI-DevKit-v2.6.0_PEAK.zip)（`sl-dataapi-dev` skill + 冒烟脚本）。
 
 ---
 
@@ -21,7 +21,7 @@ DevKit：Release 附件 [`SLDataAPI-DevKit-v2.6.0_PEAK.zip`](https://github.com/
 | `Services/` | `SLDataAPI.Services` | `HttpServer`、`DataCollector`、`MainThreadExecutor`、`ReportService`、`ControlLogService`、`WebDavUploader`、`UpdateChecker`… |
 | `Voice/` | `SLDataAPI.Voice` | SPY 转发 + 录音 |
 | `Map/` | `SLDataAPI.Map` | seed/layout/export |
-| `Integrations/` | `SLDataAPI.Integrations` | EXILED 反射、第三方插件探测 |
+| `Integrations/` | `SLDataAPI.Integrations` | EXILED 反射、第三方插件探测、`PluginEndpointRegistry`（适配插件注册表） |
 | `Capture/` | `SLDataAPI.Capture` | 控制台输出 Harmony 补丁 |
 | `examples/AdaptedPluginSample/` | — | 适配插件注册示例 |
 
@@ -65,7 +65,12 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 // ===== 举报（v2.5.4 推出）=====
 ```
 
-`Plugin.Version` 为单一真相（**2.6.0** · **PEAK**）；README / Wiki / Release tag 对齐。
+`Plugin.Version` 为单一真相（**2.6.1** · **RIDGE**）；`SLDataAPI.csproj` 的 `Version` / `InformationalVersion`、README / Wiki / Release tag 对齐。新功能注释写成「v2.6.1 推出，代号 RIDGE」。新文件顶部加 SPDX 头：
+
+```csharp
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 DNT_OF (https://github.com/DNTOF/SLDataAPI)
+```
 
 ---
 
@@ -91,6 +96,100 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 `RemoteCommandGuard` 拦截经控制通道执行的 `sldataapi`/`slda`。新增本地管理命令应注册在 `Commands/` 并默认拒绝远程。
 
 ---
+
+## 适配插件集成
+
+第三方 LabAPI 插件引用 `SLDataAPI.dll`（编译期引用即可，部署时与 SLDataAPI 同放 `LabAPI/plugins/global/`），在 `Enable` 里注册、`Disable` 里注销。完整示例见仓库 `examples/AdaptedPluginSample`。
+
+### 只读注册（2.5.5 起）
+
+```csharp
+bool ok = PluginEndpointRegistry.TryRegister(
+    id: "dntof.sample_adapted",                 // ^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$，建议反向域名
+    name: "Adapted Plugin Sample",
+    version: Version.ToString(),
+    capabilities: new[] { "sample.hello" },     // ≤32
+    statusCallback: () => JsonConvert.SerializeObject(new { ok = true }),  // ≤4KB
+    routes: new List<AdaptedRoute>               // ≤16；GET /plugins/<id>/<route>
+    {
+        new AdaptedRoute { Path = "hello", Handler = _ => "{\"ok\":true}" },
+    },
+    out string error);
+```
+
+### 写 / 动作路由（2.6.1 内测）
+
+先 `TryRegister`，再调用 `TryRegisterActions` 追加动作（每次调用**替换**该插件此前的全部动作；每插件 ≤16）。动作经控制面 `POST /control/adapted/<id>/<action>` 调用，只有服务器打开 `beta_adapted_plugin_actions` 且调用方 Key 显式获得 `/control/adapted/` 授权时才可达（见 [[Beta-Features]]）。
+
+为兼容**旧版 SLDataAPI**（没有 `TryRegisterActions`），把调用隔离在单独的方法里并标 `NoInlining`，捕获 `MissingMethodException` / `TypeLoadException` 后退回只读：
+
+```csharp
+using System.Runtime.CompilerServices;
+using System.Threading;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SLDataAPI.Integrations;
+
+private static int _bumps;
+
+public override void Enable()
+{
+    // ……先 TryRegister（见上）……
+    try { RegisterActions(); }
+    catch (MissingMethodException) { Logger.Info("SLDataAPI 版本过旧，仅只读"); }
+    catch (TypeLoadException)      { Logger.Info("SLDataAPI 版本过旧，仅只读"); }
+}
+
+[MethodImpl(MethodImplOptions.NoInlining)]
+private static void RegisterActions()
+{
+    bool ok = PluginEndpointRegistry.TryRegisterActions("dntof.sample_adapted", new List<AdaptedAction>
+    {
+        new AdaptedAction
+        {
+            Path = "echo",                       // ^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$
+            Description = "原样返回请求体与调用方信息",
+            Handler = req => JsonConvert.SerializeObject(new
+            {
+                echo = JToken.Parse(req.BodyJson),   // 空请求体时为 "{}"
+                actor = req.Actor,                   // 调用方 API Key 的 id
+                transport = req.Transport,           // "http" 或 "ws"
+            }),
+        },
+        new AdaptedAction
+        {
+            Path = "bump",
+            Description = "计数器 +by（1..100）",
+            Handler = req =>
+            {
+                int by = 1;
+                try
+                {
+                    var body = JObject.Parse(req.BodyJson);
+                    if (body["by"] != null) by = (int)body["by"]!;
+                }
+                catch (Exception) { throw new AdaptedActionException("body must be {\"by\": <int>}"); }
+                if (by < 1 || by > 100)
+                    throw new AdaptedActionException("by must be 1..100");   // → 400；可传第二个参数指定 4xx
+                return JsonConvert.SerializeObject(new { bumps = Interlocked.Add(ref _bumps, by) });
+            },
+        },
+    }, out string error);
+
+    if (!ok) Logger.Warn($"action register failed: {error}");
+}
+
+public override void Disable() => PluginEndpointRegistry.Unregister("dntof.sample_adapted");
+```
+
+要点：
+
+- 处理器在 **Unity 主线程**执行，超时 3s；不要做阻塞 IO 或长计算。
+- 请求体（`BodyJson`）与返回值各 ≤64KB；返回 JSON 字符串，返回 `null` 表示无返回体；非 JSON 文本会被当作字符串。
+- 要以特定状态码拒绝时抛 `AdaptedActionException(message, statusCode)`（400–499，默认 400）；其他异常一律 500 `action handler error`，堆栈不会回给客户端。
+- 每次调用都会写入 `control_log`；插件可以用 `req.Actor` 做自己的二次授权或记录。
+- 内置包装 id（`dntof.sl_player`、`dntof.omega_warhead`）不能追加动作。
+- 适配插件可能先于 SLDataAPI 启用；动作是否对外由 SLDataAPI 运行时判断开关，注册时机不受影响。
 
 ## SSS 游戏内 UI
 
@@ -146,6 +245,7 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 | 内容 | 页面 |
 |------|------|
 | 现行 HTTP / 控制 | [[HTTP-API]] |
+| 内测功能（2.6.1） | [[Beta-Features]] |
 | 安全 / 配置 / 构建 | [[Security-Model]] · [[Configuration]] · [[Building]] |
 | 历史 2.5 对照 | [[Old-HTTP-API]] |
 
