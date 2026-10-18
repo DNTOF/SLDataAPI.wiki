@@ -104,7 +104,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 | player_escaped | 玩家块、`old_role`、`new_role`、`scenario` |
 | player_role_changed | 玩家块、`old_role`、`new_role`、`reason`（`RemoteAdmin` / `Respawn` / `Died` / `RoundStart` …） |
 | player_reported | `kind`（`player` / `cheater`）、`source`（`game` = 游戏内举报，`plugin` = 插件举报面板，带 `id`）、`reporter_*`、`target_*`、`reason` |
-| wave_respawned | `faction`（`FoundationStaff` = MTF，`FoundationEnemy` = 混沌）、`count`、`players` |
+| wave_respawned | `faction`（游戏原名：`FoundationStaff` / `FoundationEnemy` …）、`team`（短名：`mtf` / `chaos`，其他阵营为 `faction` 小写）、`count`、`players` |
 | decontamination_started | `{}` |
 | generator_activated | `room`、`engaged`、`total` |
 | scp_terminated | 玩家块、`role`、`announcement`（CASSIE 播报词） |

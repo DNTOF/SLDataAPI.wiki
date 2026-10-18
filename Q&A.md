@@ -67,11 +67,11 @@ sldataapi apikey revoke <旧id>
 
 ### Q：`/control/player/data` 找不到玩家，其他端点用同样的 `target` 却可以？
 
-`/control/player/data` 的 `target` 只按 **UserId**（如 `7656...@steam`）查找；其他玩家类端点按 PlayerId → UserId → IP → 昵称依次解析。查数据时请传 UserId。开发分支已改为 UserId 未命中时按其他端点同样的规则解析。
+`/control/player/data` 的 `target` 只按 **UserId**（如 `7656...@steam`）查找；其他玩家类端点按 PlayerId → UserId → IP → 昵称依次解析。查数据时请传 UserId。开发分支已改为 UserId 未命中时再按 PlayerId / 昵称解析（不按 IP）。
 
 ### Q：admin Key 调 `/control/player/inventory` 返回 403？
 
-旧版生成的 `apikey.config` 在 `endpoint_catalog`（以及模板）里写了 `/control/player/inventory: false`（当时是 501 占位），文件优先于内置默认值。实现物品栏的版本里，把它改为 `true` 并重启即可；duty 默认仍拒绝。
+旧版生成的 `apikey.config` 在 `endpoint_catalog` 里写了 `/control/player/inventory: false`（当时是 501 占位）。实现物品栏的版本加载旧文件时会自动迁移为 `true`（日志有一行提示），无需手改；duty 默认仍拒绝。若仍 403，检查该 Key 的 `endpoints_override` 或文件是否已带 `endpoint_catalog_version: 2` 且显式写了 `false`。
 
 ### Q：糖果 / 棉花糖人 / 节日物品返回 409 `holiday_inactive`？
 

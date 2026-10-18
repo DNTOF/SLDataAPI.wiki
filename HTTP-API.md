@@ -293,7 +293,7 @@ HTTP 409
 
 未来游戏版本删除或改名相关类型时，插件按名称反射查找失败 → `501 feature_unavailable`（fail-closed），不会加载失败。
 
-**测试钩子**：服务器进程环境变量 `SLDATAAPI_HOLIDAY_OVERRIDE=None`（或 `Christmas` / `Halloween` / `AprilFools`）让门控按该节日模拟判定，**只收紧不放宽**（游戏本身不可用的功能不会因此变为可用），不改游戏；启动时告警，勿用于生产服。
+**测试辅助（正式版保留）**：服务器进程环境变量 `SLDATAAPI_HOLIDAY_OVERRIDE=None`（或 `Christmas` / `Halloween` / `AprilFools`）让门控按该节日模拟判定，**只收紧不放宽**（游戏本身不可用的功能不会因此变为可用），不改游戏；启动时告警，勿用于生产服。
 
 ### `/control/player/inventory`
 
@@ -377,7 +377,7 @@ body `{}`。各段读取失败（如大厅阶段尚未生成地图）时为 `nul
 
 ### `/control/player/data` 新字段
 
-`max_health`、`artificial_health` / `max_artificial_health`、`hume_shield` / `max_hume_shield`、`stamina`（0-1）、`items`（`[{type,serial}]`）、`ammo`（`{类型:数量}`）、`group`（徽章文本）、`godmode`、`noclip`、`bypass`、`overwatch`、`spectating`（`{nickname,userid,player_id}` 或 `null`）、`zone`、`is_speaking`、`is_muted`、`is_intercom_muted`、`voice_channel`、`is_dummy`。逐项容错，读取失败为 `null`；**不含 IP**。`target` 先按 UserId 精确匹配，未命中再按 PlayerId / 昵称解析（与其他玩家端点一致）。
+`max_health`、`artificial_health` / `max_artificial_health`、`hume_shield` / `max_hume_shield`、`stamina`（0-1）、`items`（`[{type,serial}]`）、`ammo`（`{类型:数量}`）、`group`（徽章文本）、`godmode`、`noclip`、`bypass`、`overwatch`、`spectating`（`{nickname,userid,player_id}` 或 `null`）、`zone`、`is_speaking`、`is_muted`、`is_intercom_muted`、`voice_channel`、`is_dummy`。逐项容错，读取失败为 `null`；**不含 IP**。`target` 先按 UserId 精确匹配，未命中再按 PlayerId → UserId（忽略大小写）→ 昵称解析，**不按 IP 匹配**（其他玩家端点仍支持 IP）。
 
 ### ACL
 
@@ -387,7 +387,7 @@ body `{}`。各段读取失败（如大厅阶段尚未生成地图）时为 `nul
 | `/control/player/candy` | 默认开 | 默认拒绝 |
 | `/control/map/status` | 开（`/control/map/`） | 可读（`/control/map/`） |
 
-已有 `apikey.config` 的 `endpoint_catalog` 若写有 `/control/player/inventory: false`（旧版生成的文件会写），以文件为准，需改为 `true` 并重启。`inventory` 的 `list`（或不带 `action`）按读计入 ACL，不写审计；其余写操作写入 `control_log`。
+旧版生成的 `apikey.config`（没有 `endpoint_catalog_version` 行）在 `endpoint_catalog` 中写有 `/control/player/inventory: false`（当时是 501 占位）。加载时会自动按 `true` 处理并打一行 info 日志；文件不改写，只迁移这一项，模板与 `endpoints_override` 不动。新生成 / 保存的文件带 `endpoint_catalog_version: 2`，此后显式写 `false` 会被尊重；也可以用 `endpoints_override` 对单把 Key 关闭。`inventory` 的 `list`（或不带 `action`）按读计入 ACL，不写审计；其余写操作写入 `control_log`。
 
 ---
 
