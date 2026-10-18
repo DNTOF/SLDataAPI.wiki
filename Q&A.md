@@ -1,6 +1,6 @@
 # 常见问题（Q&A）
 
-对齐 **2.6.1 Mores**（稳定版，`main`）。标注「仅 2.6.2-preview」的条目只适用于预发布 Holiday26。没找到答案请看文末「反馈」。
+对齐 `main` 上的当前稳定版。标注「仅预发布」的条目只适用于预发布通道。没找到答案请看文末「反馈」。
 
 ---
 
@@ -10,23 +10,23 @@
 
 | 你的服务器 | 建议 |
 |------|------|
-| 正式版游戏，生产服 | **2.6.1 Mores**（[`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)，Latest） |
-| SCP:SL 14.2.8 万圣节测试版（Steam `holiday` 分支），测试服 | 可试 **2.6.2-preview Holiday26**（Pre-release），见 [[Holiday-Preview]] |
+| 正式版游戏，生产服 | **稳定版**：[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) |
+| SCP:SL Steam `holiday` 测试分支，测试服 | 可试**预发布**（Pre-release），见 [[Holiday-Preview]] |
 
-旧版 2.6.1-preview RIDGE、2.6.0 PEAK 不再建议新装。
+旧版本不再维护，请保持在最新稳定版。
 
 ### Q：装好后插件没加载 / 一启动就报缺 DLL？
 
 1. `SLDataAPI.dll` 放在 `LabAPI/plugins/global/`（或对应端口目录）。
 2. 依赖 `0Harmony.dll`（2.3.x，net472）与 `Newtonsoft.Json.dll`（13.0.x）放在 `LabAPI/dependencies/global/`，游戏本身不自带。
-3. 插件要求 LabAPI API 版本 ≥ **1.1.7**；LabAPI 和游戏请一起保持最新。
-4. 重启服务器，启动日志里应有 `SLDataAPI v2.6.1 (2.6.1 Mores / LabAPI) enabled.` 横幅。
+3. LabAPI 版本过旧时插件会拒绝加载（日志里有版本不匹配提示）；LabAPI 和游戏请一起保持最新。
+4. 重启服务器，启动日志里应有 `SLDataAPI v<版本> (<版本> <代号> / LabAPI) enabled.` 横幅。
 
 详见 [[Building]]「部署」。
 
-### Q：2.6.2-preview 能装在 14.2.7（正式版）上吗？
+### Q：预发布（节日分支）版能装在正式版游戏上吗？
 
-不建议。它按 14.2.8 编译，设计上在 14.2.7 运行时缺少新成员会自动回落，但**没有在 14.2.7 服务器上实测**。正式版游戏请用 2.6.1 Mores。
+不建议。它按节日测试分支编译，设计上在正式版游戏上运行时缺少新成员会自动回落，但**没有实测**。正式版游戏请用稳定版。
 
 ### Q：改了 `config.yml` 没生效？
 
@@ -88,7 +88,7 @@ sldataapi apikey revoke <旧id>
 
 ---
 
-## TLS（2.6.1 起）
+## TLS
 
 ### Q：`tls_mode` 选 `optional` 还是 `required`？
 
@@ -120,7 +120,7 @@ sldataapi apikey revoke <旧id>
 
 ### Q：明文客户端（老版本机器人、面板）升级后还能用吗？
 
-能。默认 `optional` 下明文照常工作，行为与 2.6.0 相同。只有服主改成 `required` 后才需要客户端支持 TLS。
+能。默认 `optional` 下明文照常工作，行为与引入 TLS 之前相同。只有服主改成 `required` 后才需要客户端支持 TLS。
 
 ### Q：怎么换证书？换完客户端都连不上了？
 
@@ -176,7 +176,7 @@ HTTP 与语音端口监听在**所有网卡**上。明文端口不要直接暴�
 
 不会。更新检查只看 GitHub 的 Latest 正式版，跳过 Pre-release / draft 以及 tag 名含 `preview` / `beta` / `rc` 等标识的版本。
 
-**仅 2.6.2-preview**：预发布构建在同版本号的正式版（如 2.6.2）发布后也会提示更新，方便从预发布回到正式版。
+**仅预发布**：预发布构建在同版本号的正式版发布后也会提示更新，方便从预发布回到正式版。
 
 ---
 

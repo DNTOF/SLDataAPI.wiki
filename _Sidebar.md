@@ -6,8 +6,8 @@
   - [[HTTP-API]]
   - [[WS-Control-Protocol]]
   - [[Beta-Features]]（内测开关，默认关）
-  - [[Holiday-Preview]]（仅 2.6.2-preview）
-  - [[Old-HTTP-API]]（2.5.x 历史）
+  - [[Holiday-Preview]]（仅预发布）
+  - [[Old-HTTP-API]]（旧版历史）
 - 语音
   - [[Voice-Forwarding]]
   - [[Voice-Recording]]

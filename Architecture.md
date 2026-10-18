@@ -1,7 +1,7 @@
 # 架构概览
 
 .NET Framework 4.8 · LabAPI 原生插件 · 单程序集 `SLDataAPI.dll`。  
-对齐 **2.6.1 Mores**（稳定版，`main`）；结构与 2.6.0 PEAK 相同，另含 TLS（`Services/TlsCertificateService.cs`、`Services/TlsPolicy.cs`、`Commands/Cert*`）、`Services/FileSandbox.cs`、`Services/FileUploadSessions.cs` 与 [[Beta-Features]] 的内测端点。
+对齐 `main` 上的当前稳定版。主要组件包括 TLS（`Services/TlsCertificateService.cs`、`Services/TlsPolicy.cs`、`Commands/Cert*`）、`Services/FileSandbox.cs`、`Services/FileUploadSessions.cs` 与 [[Beta-Features]] 的内测端点。
 
 ## 目录与命名空间
 
@@ -45,7 +45,7 @@ WS /control
   → VoiceService（API Key）→ 解码队列 → WS 客户端 / VoiceRecorder
 ```
 
-历史 2.5 曾用 `control_token` + 扁平 `/control/*` 路径，见 [[Old-HTTP-API]]。
+旧版曾用 `control_token` + 扁平 `/control/*` 路径，见 [[Old-HTTP-API]]。
 
 ## 线程模型
 

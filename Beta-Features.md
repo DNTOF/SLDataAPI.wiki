@@ -1,6 +1,6 @@
-# 内测功能（2.6.1 起，默认关闭）
+# 内测功能（默认关闭）
 
-本页功能随 **2.6.1** 引入（先以 2.6.1-preview RIDGE 预发布，现包含在稳定版 **2.6.1 Mores**，tag [`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)），但仍属内测：两项开关默认**全部关闭**，不开时这些端点不存在。
+本页功能已包含在稳定版（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）中，但仍属内测：两项开关默认**全部关闭**，不开时这些端点不存在。
 
 > 内测功能只在维护者本机做过加载冒烟与无鉴权探测，**带鉴权的端到端流程尚未完整测试**。请只在**测试服**打开开关，发现问题请 [开 Issue](https://github.com/DNTOF/SLDataAPI/issues)。
 
@@ -13,7 +13,7 @@
 | `beta_adapted_plugin_actions` | false | `POST /control/adapted/<plugin_id>/<action>` 可用；`/plugins/adapted` 列出 `actions` |
 | `beta_file_root_ws` | false | `/control/files/stat`、`read_chunk`、`write_chunk` 可用（仍需配置 `file_root`） |
 
-- 升级到 2.6.1 后首次加载，LabAPI 会把两个键以 `false` 写进 `config.yml`。
+- 升级到带这两个开关的版本后首次加载，LabAPI 会把两个键以 `false` 写进 `config.yml`。
 - 改完**必须重启服务器**才生效（见 [[Configuration]]）。
 - 开关关闭时，上述端点一律 **404**（`内测端点未开启（config: ...: false）`）。
 - 打开任一开关时，启动日志会打一条 `[SLDataAPI] 内测功能已开启……` 警告。
@@ -185,7 +185,7 @@ WS（`control_transport: ws`）：
 控制 WS 握手后的 `hello` 新增 `beta`，列出当前已开启的内测能力：
 
 ```json
-{"type":"hello","server":"SLDataAPI","version":"2.6.1","endpoints":"/control/*","beta":["adapted_actions","file_chunks"]}
+{"type":"hello","server":"SLDataAPI","version":"<插件版本>","endpoints":"/control/*","beta":["adapted_actions","file_chunks"]}
 ```
 
 | 值 | 对应开关 |

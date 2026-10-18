@@ -1,12 +1,12 @@
-# HTTP / 控制 API（2.6.x）
+# HTTP / 控制 API
 
-现行接口文档，适用于稳定版 **2.6.1 Mores**（[`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)，源码 `main`），接口路径与 2.6.0 PEAK 相同。
+现行接口文档，适用于 `main` 上的当前稳定版（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）。
 
-2.6.1 的内测端点（默认关闭）见 [[Beta-Features]]。**仅 2.6.2-preview Holiday26** 才有的字段 / 参数单独列在 [[Holiday-Preview]]，正式版没有。
+内测端点（默认关闭）见 [[Beta-Features]]。**仅预发布通道**才有的字段 / 参数单独列在 [[Holiday-Preview]]，稳定版没有。
 
 下文示例用 `http://`；`tls_mode` 为 `optional` 时同一端口也可用 `https://` / `wss://`，为 `required` 时**必须**用 `https://` / `wss://`（明文返回 426），见下文「TLS」。
 
-历史 2.5.x（`control_token` + 旧扁平路径）见 [[Old-HTTP-API]]。
+旧版接口（`control_token` + 旧扁平路径）见 [[Old-HTTP-API]]。
 
 ---
 
@@ -66,7 +66,7 @@ sldataapi apikey revoke <id>
 - 审计 `control_log` 的 `actor` 为 Key 的 **id**。
 - 模板 `duty` / `admin` 影响默认 ACL（duty 默认不可全量读审计 body）。模板在 `create` 时确定，duty Key 前缀 `sld_duty_`、admin 为 `sld_live_`；要换角色请新建 Key 再吊销旧的，详见 [[Configuration]]、[[Q&A]]。
 
-### TLS（2.6.1 起，同端口自签）
+### TLS（同端口自签）
 
 | `tls_mode` | 数据口 / 控制 / 语音 |
 |------|------|
@@ -93,7 +93,7 @@ curl -s "http://<host>:8081/get_sl_data" \
 curl -s "http://<host>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
 ```
 
-快照字段说明可参考 [[Old-HTTP-API]] 中「只读数据」一节（字段大体连续；2.6 另含 `adapted_plugins` 等扩展）。
+快照字段说明可参考 [[Old-HTTP-API]] 中「只读数据」一节（字段大体连续；现行版另含 `adapted_plugins` 等扩展）。
 
 ### 适配插件发现
 
@@ -115,7 +115,7 @@ curl -s "http://<host>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
 | `name` / `version` | 展示名 / 版本 |
 | `capabilities` | 能力标签（≤32） |
 | `routes` | 只读子路径名（≤16） |
-| `actions` | **仅 2.6.1 且 `beta_adapted_plugin_actions: true` 时出现**：写 / 动作名，见 [[Beta-Features]] |
+| `actions` | **仅 `beta_adapted_plugin_actions: true` 时出现**：写 / 动作名，见 [[Beta-Features]] |
 | `status` | 插件状态回调返回的 JSON（≤4KB；超限为 `{"error":"status_too_large"}`，回调异常为 `{"error":"status_failed"}`，无回调为 `null`） |
 
 列表取自主线程快照（随 `push_interval_seconds` 刷新），`status` 可能略有滞后。内置条目 `dntof.sl_player`、`dntof.omega_warhead` 为 SLDataAPI 自带的探测包装。
@@ -159,7 +159,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | Map | `/control/map/facility` · `layout` · `export` · `seed` | |
 | Other | `/control/cassie` · `/control/dummies` | `dummies` → **501** |
 | 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin） |
-| 内测（2.6.1 起） | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
+| 内测 | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
 
 ### 默认 ACL 要点
 
@@ -170,7 +170,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | `/control/console/` | `console/command`（等同本机控制台） |
 | `/control/plugins`、`/control/plugins/` | 插件列表 / 启停、`plugins/slplayer` |
 | `/control/files/` | 全部文件端点 |
-| `/control/adapted/` | 适配插件动作（2.6.1 起内测） |
+| `/control/adapted/` | 适配插件动作（内测） |
 | `/control/player/inventory` | 占位（501） |
 
 需要时对单把 Key 用 `endpoints_override` 显式放开（写法见 [[Beta-Features]]「权限（ACL）」一节 与 [[Configuration]]）。ACL 为最长前缀匹配：以 `/` 结尾的键同时覆盖不带斜杠的同名路径，因此放开插件管理时请把 `/control/plugins` 与 `/control/plugins/` **一起**设为 true（只设前者会被后者的 false 盖住）。
@@ -191,7 +191,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 
 ```json
 {"count":2,"plugins":[
-  {"name":"SLDataAPI","author":"DNT_OF","version":"2.6.1","prefix":"","priority":"Medium",
+  {"name":"SLDataAPI","author":"DNT_OF","version":"<插件版本>","prefix":"","priority":"Medium",
    "enabled":true,"self":true,"staged":null,"source":"labapi"}
 ]}
 ```
@@ -208,7 +208,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | `files/read` | `{"path":"a.yml"}` | `{"path","size","modified","content"}`（文件 ≤1MB） |
 | `files/write` | `{"path":"a.yml","content":"..."}` | `{"path","bytes"}`（内容 ≤512K 字符；HTTP 请求体另受 64KB 限制） |
 
-大文件请用 2.6.1 起的分块端点（[[Beta-Features]]）。
+大文件请用 分块端点（[[Beta-Features]]）。
 
 #### 全服广播
 
@@ -241,9 +241,9 @@ curl -s -X POST "http://<host>:8081/control/staffchat" \
 
 ---
 
-## 自 2.5 升级：路径对照
+## 自旧版（`control_token`）升级：路径对照
 
-| 2.5 | 2.6.x |
+| 旧版 | 现行 |
 |-----|------------|
 | `/control/command` | `/control/console/command` |
 | `/control/player/kick` 等 | `/control/moderation/...` |

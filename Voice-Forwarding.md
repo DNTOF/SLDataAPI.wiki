@@ -4,14 +4,14 @@
 
 > `voice_port` 被其他程序占用时语音服务启动失败（当前无自动回退，日志会报错）；换一个空闲端口并重启。
 
-对齐 **2.6.1 Mores**。2.6.1 语音唯一变化是同端口 TLS：`tls_mode` 为 `optional` 时可用 `wss://<host>:8082/ws`，`required` 时只能用 `wss://`（明文返回 426）；见 [[Security-Model]]「传输（TLS）」。
+对齐 `main` 上的当前稳定版。传输支持同端口 TLS：`tls_mode` 为 `optional` 时可用 `wss://<host>:8082/ws`，`required` 时只能用 `wss://`（明文返回 426）；见 [[Security-Model]]「传输（TLS）」。
 
 ## 鉴权
 
 | 版本 | 方式 |
 |------|------|
-| **2.6.x（现行）** | 握手头 `Authorization: Bearer` / `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
-| 2.5.x（历史） | `GET /ws?key=<control_token>` 或 `X-Control-Token` |
+| **现行** | 握手头 `Authorization: Bearer` / `X-SLDataAPI-Key`（**不要**把 Key 放进 URL） |
+| 旧版（`control_token`，已废弃） | `GET /ws?key=<control_token>` 或 `X-Control-Token` |
 
 ## 端点
 
@@ -22,7 +22,7 @@
 
 ## 帧格式
 
-1. 文本 `{"type":"hello","sampleRate":48000,"channels":1,"format":"float32","tls":false,"cert_fingerprint":"AB:CD:…:EF"}`（`tls` / `cert_fingerprint` 2.6.1 起；含义同 [[WS-Control-Protocol]]）
+1. 文本 `{"type":"hello","sampleRate":48000,"channels":1,"format":"float32","tls":false,"cert_fingerprint":"AB:CD:…:EF"}`（`tls` / `cert_fingerprint` 含义同 [[WS-Control-Protocol]]；旧版本无这两个字段）
 2. 文本 `speaker`：昵称、userid、playerid、role、channel（频道/角色变化时）
 3. 二进制语音：`[0]=0x01 [1]=channel [2-3]=playerId LE [4-7]=seq LE [8..]=float32 PCM`（约 10ms/帧）
 

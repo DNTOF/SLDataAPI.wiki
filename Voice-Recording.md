@@ -2,7 +2,7 @@
 
 `voice_record_enabled: true` 且 `voice_enabled: true` 时，每局结束写入目录（默认 `%AppData%/SCP Secret Laboratory/SLDataAPI/VoiceRecords`）。
 
-对齐 **2.6.1 Mores**（2.6.1 无录音变更）。
+对齐 `main` 上的当前稳定版。
 
 ## 产物
 

@@ -2,9 +2,9 @@
 
 面向在 SLDataAPI 仓库贡献功能的开发者。
 
-**`main` 当前版本：2.6.1 Mores**（稳定版，tag [`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)）。预发布 **2.6.2-preview Holiday26** 在分支 `preview/v2.6.2-holiday`（tag [`v2.6.2-preview_Holiday26`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.2-preview_Holiday26)），见 [[Holiday-Preview]]。
+**`main` 为当前稳定版**（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）。预发布在 `preview/*` 分支（tag `v<版本>-preview_<代号>`），见 [[Holiday-Preview]]。
 
-DevKit：Release 附件 [`SLDataAPI-DevKit-v2.6.1_Mores.zip`](https://github.com/DNTOF/SLDataAPI/releases/download/v2.6.1_Mores/SLDataAPI-DevKit-v2.6.1_Mores.zip)（`sl-dataapi-dev` skill + 冒烟脚本 + 内测端点清单）。
+DevKit：[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) 附件 `SLDataAPI-DevKit-v<版本>_<代号>.zip`（`sl-dataapi-dev` skill + 冒烟脚本 + 内测端点清单）。
 
 ---
 
@@ -62,10 +62,10 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 功能块用注释标版本，例如：
 
 ```csharp
-// ===== 举报（v2.5.4 推出）=====
+// ===== 举报（v<版本> 推出）=====
 ```
 
-`Plugin.Version` 为单一真相（**2.6.1** · **Mores**）；`SLDataAPI.csproj` 的 `Version` / `InformationalVersion`、README / Wiki / Release tag 对齐。新功能注释写成「v2.6.1 推出，代号 Mores」。新文件顶部加 SPDX 头：
+`Plugin.Version` 为单一真相（版本号；代号写在 `InformationalVersion`）；`SLDataAPI.csproj` 的 `Version` / `InformationalVersion`、README / Wiki / Release tag 对齐。新功能注释写成「v<版本> 推出，代号 <代号>」。新文件顶部加 SPDX 头：
 
 ```csharp
 // SPDX-License-Identifier: GPL-3.0-only
@@ -101,7 +101,7 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 
 第三方 LabAPI 插件引用 `SLDataAPI.dll`（编译期引用即可，部署时与 SLDataAPI 同放 `LabAPI/plugins/global/`），在 `Enable` 里注册、`Disable` 里注销。完整示例见仓库 `examples/AdaptedPluginSample`。
 
-### 只读注册（2.5.5 起）
+### 只读注册
 
 ```csharp
 bool ok = PluginEndpointRegistry.TryRegister(
@@ -117,7 +117,7 @@ bool ok = PluginEndpointRegistry.TryRegister(
     out string error);
 ```
 
-### 写 / 动作路由（2.6.1 起内测）
+### 写 / 动作路由（内测）
 
 先 `TryRegister`，再调用 `TryRegisterActions` 追加动作（每次调用**替换**该插件此前的全部动作；每插件 ≤16）。动作经控制面 `POST /control/adapted/<id>/<action>` 调用，只有服务器打开 `beta_adapted_plugin_actions` 且调用方 Key 显式获得 `/control/adapted/` 授权时才可达（见 [[Beta-Features]]）。
 
@@ -245,11 +245,11 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 | 内容 | 页面 |
 |------|------|
 | 现行 HTTP / 控制 | [[HTTP-API]] |
-| 内测功能（2.6.1 起） | [[Beta-Features]] |
-| 仅预发布（2.6.2-preview） | [[Holiday-Preview]] |
+| 内测功能 | [[Beta-Features]] |
+| 仅预发布通道 | [[Holiday-Preview]] |
 | 常见问题 | [[Q&A]] |
 | 安全 / 配置 / 构建 | [[Security-Model]] · [[Configuration]] · [[Building]] |
-| 历史 2.5 对照 | [[Old-HTTP-API]] |
+| 旧版接口对照 | [[Old-HTTP-API]] |
 
 ---
 

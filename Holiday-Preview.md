@@ -1,14 +1,13 @@
-# 预发布：2.6.2-preview Holiday26
+# 预发布通道：节日分支功能
 
-> **仅预发布版本有本页内容。** 稳定版 2.6.1 Mores（`main`）**没有**下列字段和参数；对接方请按「字段缺失 = 不支持」处理。
+> **仅预发布通道有本页内容。** `main` 上的稳定版**没有**下列字段和参数（合入稳定版后本页会并入 [[HTTP-API]]）；对接方请按「字段缺失 = 不支持」处理。
 
 | 项 | 值 |
 |----|----|
-| 版本 | **2.6.2-preview Holiday26**（GitHub Pre-release） |
-| tag | [`v2.6.2-preview_Holiday26`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.2-preview_Holiday26) |
-| 源码分支 | `preview/v2.6.2-holiday`（未合入 `main`） |
-| 适配游戏 | SCP:SL **14.2.8**（万圣节测试版，Steam `holiday` 分支） |
-| 基线 | 包含 2.6.1 Mores 的全部内容（含 TLS） |
+| 发布形式 | GitHub Pre-release，tag `v<版本>-preview_<代号>`，见 [全部 Release](https://github.com/DNTOF/SLDataAPI/releases) |
+| 源码分支 | `preview/*`（未合入 `main`） |
+| 适配游戏 | SCP:SL Steam `holiday` 测试分支（**14.2.8** 起） |
+| 基线 | 包含当前稳定版的全部内容 |
 
 自动更新**不会**推送本版本，需要请手动下载，且只建议在测试服使用。
 
@@ -26,10 +25,10 @@
 | 字段 | 说明 |
 |------|------|
 | `effects` | 当前生效的效果数组：`name` / `intensity` / `duration`（0 = 无限期）/ `time_left` / `classification` / `door_permissions` |
-| `temporary_bypass` | `active` / `intensity` / `level`（`none` / `scp_override`（强度 1）/ `all`（强度 ≥2））/ `time_left` / `grants_door_access`（本服游戏版本中该效果是否参与开门判定，14.2.8+ 为 `true`） |
+| `temporary_bypass` | `active` / `intensity` / `level`（`none` / `scp_override`（强度 1）/ `all`（强度 ≥2））/ `time_left` / `grants_door_access`（本服游戏版本中该效果是否参与开门判定，节日分支为 `true`） |
 | `effect_door_permissions` | 所有生效效果提供的开门权限合集（`DoorPermissionFlags`，如 `None` / `ScpOverride` / `All`） |
 
-> 14.2.8 的开门判定顺序为「效果 → 角色 → 手持物品」，任一效果给出足够权限即放行。
+> 节日分支的开门判定顺序为「效果 → 角色 → 手持物品」，任一效果给出足够权限即放行。
 
 ## 控制面：`/control/player/effects` 新增参数
 
@@ -48,11 +47,11 @@ curl -s -X POST "http://<host>:8081/control/player/effects" \
 
 ## 更新检查
 
-预发布构建（`InformationalVersion` 含 `preview` 等标记）在**同版本号的正式版**发布后也会提示更新（例如 2.6.2-preview → 2.6.2）；正式版构建行为不变。
+预发布构建（`InformationalVersion` 含 `preview` 等标记）在**同版本号的正式版**发布后也会提示更新（例如 `x.y.z-preview` → `x.y.z`）；正式版构建行为不变。
 
 ## 已知限制
 
-- 编译引用 14.2.8 的 `Assembly-CSharp.dll`。设计上在 14.2.7 运行时缺少新成员会自动回落（`effects` 改读 `AllEffects` 中已启用的项），但**未在 14.2.7 服务器上实测**。
+- 编译引用节日分支的 `Assembly-CSharp.dll`，无法用正式版游戏的程序集编译。设计上在正式版游戏上运行时缺少新成员会自动回落（`effects` 改读 `AllEffects` 中已启用的项），但**未实测**。
 - 带 TemporaryBypass 的真人开门未实测（假人无法开门）。
 
-问题请 [开 Issue](https://github.com/DNTOF/SLDataAPI/issues) 并注明「2.6.2-preview」和游戏版本。
+问题请 [开 Issue](https://github.com/DNTOF/SLDataAPI/issues) 并注明插件版本（含 `preview`）和游戏版本。
