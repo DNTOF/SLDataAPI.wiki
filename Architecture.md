@@ -1,7 +1,7 @@
 # 架构概览
 
 .NET Framework 4.8 · LabAPI 原生插件 · 单程序集 `SLDataAPI.dll`。  
-对齐 **2.6.1 RIDGE**（预发布；结构与 2.6.0 PEAK 相同，另含 `Services/FileSandbox.cs`、`Services/FileUploadSessions.cs` 与 [[Beta-Features]] 的内测端点）。
+对齐 **2.6.1 Mores**（稳定版，`main`）；结构与 2.6.0 PEAK 相同，另含 TLS（`Services/TlsCertificateService.cs`、`Services/TlsPolicy.cs`、`Commands/Cert*`）、`Services/FileSandbox.cs`、`Services/FileUploadSessions.cs` 与 [[Beta-Features]] 的内测端点。
 
 ## 目录与命名空间
 
@@ -13,8 +13,8 @@ SLDataAPI/
 ├── Data/                  # Models.cs · ControlModels.cs（DTO）
 ├── Control/               # ControlController · WsControlService · ControlAuth
 ├── Auth/                  # ApiKeyService · EndpointAcl · RemoteCommandGuard
-├── Commands/              # sldataapi apikey *（仅本地控制台）
-├── Services/              # HttpServer · DataCollector · MainThreadExecutor · …
+├── Commands/              # sldataapi apikey * / cert *（仅本地控制台）
+├── Services/              # HttpServer · DataCollector · MainThreadExecutor · TlsCertificateService · …
 ├── Voice/                 # VoiceService · VoiceRecorder
 ├── Map/                   # 布局采集 / 导出
 ├── Integrations/          # EXILED 反射桥 · 第三方插件探测
@@ -24,6 +24,10 @@ SLDataAPI/
 ## 请求路径（简化）
 
 ```
+:8081 / :8082 新连接
+  → 首字节嗅探（tls_mode: optional）：0x16 → TLS（自签证书）；其他 → 明文
+  → required 下明文直接 426
+
 GET /get_sl_data  ·  GET /plugins/adapted
   → HttpServer → verify_token（头优先）→ DataCollector 快照 / 适配插件发现
 

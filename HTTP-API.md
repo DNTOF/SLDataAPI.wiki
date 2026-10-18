@@ -1,8 +1,10 @@
 # HTTP / 控制 API（2.6.x）
 
-现行接口文档，适用于稳定版 **2.6.0 PEAK**（[`v2.6.0_PEAK`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.0_PEAK)）与预发布 **2.6.1 RIDGE**（[`v2.6.1_RIDGE`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_RIDGE)）。源码在 `main`。
+现行接口文档，适用于稳定版 **2.6.1 Mores**（[`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)，源码 `main`），接口路径与 2.6.0 PEAK 相同。
 
-2.6.1 新增的内测端点（默认关闭）见 [[Beta-Features]]。
+2.6.1 的内测端点（默认关闭）见 [[Beta-Features]]。**仅 2.6.2-preview Holiday26** 才有的字段 / 参数单独列在 [[Holiday-Preview]]，正式版没有。
+
+下文示例用 `http://`；`tls_mode` 为 `optional` 时同一端口也可用 `https://` / `wss://`，为 `required` 时**必须**用 `https://` / `wss://`（明文返回 426），见下文「TLS」。
 
 历史 2.5.x（`control_token` + 旧扁平路径）见 [[Old-HTTP-API]]。
 
@@ -46,6 +48,7 @@ X-SLDataAPI-Key: <api_key>
 | `404` | `control_enabled: false`、传输模式互斥、未知路径、内测开关未开 |
 | `405` | 非 POST |
 | `413` | body > 64KB |
+| `426` | `tls_mode: required` 下的明文请求（`data.code = "tls_required"`），见下文「TLS」 |
 | `501` | 已知占位（inventory / dummies） |
 
 响应体统一：`{ "success", "message", "data" }`。
@@ -61,7 +64,22 @@ sldataapi apikey revoke <id>
 - 仅**服务器本地控制台**可执行；经 `/control/console/command` 或控制 WS **一律拒绝**。
 - 落盘只存 SHA-256 指纹；明文写入一次性文件（约 5 分钟自动删），命令输出**只回路径**。
 - 审计 `control_log` 的 `actor` 为 Key 的 **id**。
-- 模板 `duty` / `admin` 影响默认 ACL（duty 默认不可全量读审计 body）。详见 [[Configuration]]。
+- 模板 `duty` / `admin` 影响默认 ACL（duty 默认不可全量读审计 body）。模板在 `create` 时确定，duty Key 前缀 `sld_duty_`、admin 为 `sld_live_`；要换角色请新建 Key 再吊销旧的，详见 [[Configuration]]、[[Q&A]]。
+
+### TLS（2.6.1 起，同端口自签）
+
+| `tls_mode` | 数据口 / 控制 / 语音 |
+|------|------|
+| `off` | 仅明文 |
+| `optional`（默认） | 明文与 TLS 同端口并存 |
+| `required` | 仅 TLS；明文 → **426** |
+
+```text
+sldataapi cert show     # 显示模式、SHA-256 指纹、有效期、文件路径（别名 info）
+sldataapi cert regen    # 重新生成证书（别名 regenerate / rotate），客户端须重新固定指纹
+```
+
+`cert` 命令（别名 `tls`）仅**本地控制台**可执行。证书为自签，客户端请固定指纹而不是关闭证书校验。完整说明与 426 响应体见 [[Security-Model]]「传输（TLS）」。
 
 ---
 
@@ -141,7 +159,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | Map | `/control/map/facility` · `layout` · `export` · `seed` | |
 | Other | `/control/cassie` · `/control/dummies` | `dummies` → **501** |
 | 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin） |
-| 内测（2.6.1） | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
+| 内测（2.6.1 起） | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
 
 ### 默认 ACL 要点
 
@@ -152,7 +170,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | `/control/console/` | `console/command`（等同本机控制台） |
 | `/control/plugins`、`/control/plugins/` | 插件列表 / 启停、`plugins/slplayer` |
 | `/control/files/` | 全部文件端点 |
-| `/control/adapted/` | 适配插件动作（2.6.1 内测） |
+| `/control/adapted/` | 适配插件动作（2.6.1 起内测） |
 | `/control/player/inventory` | 占位（501） |
 
 需要时对单把 Key 用 `endpoints_override` 显式放开（写法见 [[Beta-Features]]「权限（ACL）」一节 与 [[Configuration]]）。ACL 为最长前缀匹配：以 `/` 结尾的键同时覆盖不带斜杠的同名路径，因此放开插件管理时请把 `/control/plugins` 与 `/control/plugins/` **一起**设为 true（只设前者会被后者的 false 盖住）。
@@ -190,7 +208,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | `files/read` | `{"path":"a.yml"}` | `{"path","size","modified","content"}`（文件 ≤1MB） |
 | `files/write` | `{"path":"a.yml","content":"..."}` | `{"path","bytes"}`（内容 ≤512K 字符；HTTP 请求体另受 64KB 限制） |
 
-大文件请用 2.6.1 的分块端点（[[Beta-Features]]）。
+大文件请用 2.6.1 起的分块端点（[[Beta-Features]]）。
 
 #### 全服广播
 
@@ -243,7 +261,7 @@ curl -s -X POST "http://<host>:8081/control/staffchat" \
 
 ## 语音口（8082）
 
-鉴权同控制面（Bearer / `X-SLDataAPI-Key`）。**不要**在 URL 带 key。
+鉴权同控制面（Bearer / `X-SLDataAPI-Key`）。**不要**在 URL 带 key。`tls_mode` 同样作用于语音口（`wss://<host>:8082/ws`）。
 
 | 路径 | 说明 |
 |------|------|

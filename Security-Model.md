@@ -1,10 +1,32 @@
 # 安全模型
 
-对齐 **2.6.1 RIDGE**（预发布，`main`）与稳定版 **2.6.0 PEAK**（tag `v2.6.0_PEAK`）。两者的差异只有本页「文件端点」中的链接防护和 [[Beta-Features]] 的内测端点（默认关闭）。责任边界见仓库 `SECURITY.md`。
+对齐 **2.6.1 Mores**（稳定版，`main`）。相对 2.6.0 PEAK 的差异：本页「传输（TLS）」、「文件端点」中的链接防护，以及 [[Beta-Features]] 的内测端点（默认关闭）。责任边界见仓库 `SECURITY.md`。
 
-## 传输
+## 传输（TLS）
 
-插件自身全部 **明文**：HTTP、`ws://` 控制与语音。对外暴露须自行加 HTTPS/WSS 与网络隔离。**不要对公网裸奔**明文端口。
+2.6.1 起，插件在**同一端口**上提供自签 TLS（contract v1），由 `tls_mode` 控制，`http_port`（8081）与 `voice_port`（8082）都适用：
+
+| `tls_mode` | 行为 |
+|------|------|
+| `off`（也接受 `false` / `disabled`） | 只走明文 HTTP / `ws://`，不加载证书 |
+| `optional`（**默认**） | 按连接首字节嗅探：`0x16` 走 TLS（`https://` / `wss://`），其他走明文；明文客户端无需改动 |
+| `required` | 只接受 TLS；明文 HTTP 与明文 WS 升级一律 **426**，`data.code = "tls_required"` |
+
+非法值按 `optional` 处理并打警告。改完须重启服务器。
+
+- **证书**：首次启动在插件配置目录（`LabAPI/configs/<端口>/SLDataAPI/`）生成 RSA-2048 自签证书（`CN=SLDataAPI`，有效期 10 年），存为 `sld_tls.pfx`，随机密码存 `sld_tls.pwd`。这两个文件等同私钥，**不要外传、不要提交到仓库**。
+- **协议**：服务端接受 TLS 1.2 / 1.3；游戏进程内的 Unity TLS 实际协商到 1.2。
+- **指纹固定**：自签证书没有 CA 可校验，客户端应固定证书指纹（DER 的 SHA-256，大写十六进制、冒号分隔）。指纹在启动横幅 `TLS: <mode>, SHA-256 <指纹>`、本地命令 `sldataapi cert show`、以及控制 WS / 语音 WS 的 `hello`（`tls`、`cert_fingerprint`）里都能看到。第一次连接请对照横幅或 `cert show` 人工确认，不要盲信 `hello` 里自报的指纹。
+- **轮换**：`sldataapi cert regen`（别名 `regenerate` / `rotate`）重新生成证书，新连接立即使用新证书；已固定旧指纹的客户端必须重新确认。操作写入 `control_log`（`console:sldataapi cert regen`）。
+- **仅本地控制台**：`sldataapi cert show|regen` 与 `apikey` 一样，经 `/control/console/command` 或控制 WS 执行一律拒绝。
+- **证书失败**：`optional` 下证书加载 / 生成失败时本次按 `off`（仅明文）运行并打 Error；`required` 下 fail-closed（明文 426，TLS 握手断开）。
+- **426 响应**：
+
+```json
+{"success":false,"message":"该端口要求 TLS（tls_mode: required）：请改用 https:// / wss:// 并校验证书指纹","data":{"code":"tls_required"}}
+```
+
+> 公网暴露时建议 `tls_mode: required` + 客户端指纹固定，或继续使用反向代理（HTTPS 终止）+ 来源限制。明文端口不要直接对公网开放。
 
 ---
 
@@ -31,7 +53,7 @@
 ### 远程硬拒绝
 
 - `sldataapi` / `slda` 全子命令不能经 `/control/console/command` 或控制 WS 执行。
-- Key CLI（`create` / `revoke` / `list`）在远程执行上下文一律拒绝；仅本地控制台。
+- Key CLI（`create` / `revoke` / `list`）与证书命令（`cert show` / `cert regen`）在远程执行上下文一律拒绝；仅本地控制台。
 
 ### 审计 ACL（duty）
 
@@ -43,8 +65,10 @@
 
 - 当前程序集**未强签名**时：**拒绝自动安装**（即使 `auto_update_install: true`），只打日志。
 - 已签名构建要求下载文件公钥令牌与当前一致。
+- 目前 GitHub Release 上的官方 DLL **未强签名**，所以实际效果是：发现新版只在日志提示，需手动替换 DLL。
 - 启动 + 默认 72h 静默复查；**跳过** GitHub 上标记为 prerelease/draft，以及 tag 名含 `beta` / `alpha` / `rc` / `preview` / `dev` 等标识的版本（避免装到非正式包）。
-- 检查走 GitHub `releases/latest`（本身就不返回 prerelease/draft）。`v2.6.1_RIDGE` 的 tag 名不含预发布标识，靠的是 Release 上的 **Pre-release** 标记，所以 2.6.0 不会被自动推到 2.6.1。
+- 检查走 GitHub `releases/latest`（本身就不返回 prerelease/draft），所以 `v2.6.2-preview_Holiday26` 这类预发布不会推给稳定版用户。
+- 仅 2.6.2-preview 构建：程序集版本带 `preview` 标记时，同版本号的正式版发布后也会提示更新（如 2.6.2-preview → 2.6.2）。见 [[Holiday-Preview]]。
 
 ### WebDAV
 
@@ -60,6 +84,7 @@
 
 | 2.5 | 2.6.x |
 |-----|------------|
+| 插件端口仅明文 | 2.6.1 起同端口自签 TLS（`tls_mode`） |
 | `control_token` 控服 | API Key + ACL |
 | 扁平控制路径 | RA 对齐路径（无别名） |
 | 无远程硬拒绝 Key CLI | 远程一律拒绝 `sldataapi` / Key CRUD |
@@ -105,4 +130,4 @@
 - 必须设置强随机 `verify_token`（勿用出厂默认）。
 - 按需要分多把 API Key；控制面凭据泄露即等同本机控制台权限。
 - `/control/console/command` 等同本机控制台——凭据泄露即沦陷。
-- 对外请反代 HTTPS + 限制来源。
+- 对外请用 `tls_mode: required` + 指纹固定，或反代 HTTPS；同时限制来源。

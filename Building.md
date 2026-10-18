@@ -1,6 +1,6 @@
 # 构建与发布
 
-对齐 **2.6.1 RIDGE** 维护者流程。
+对齐 **2.6.1 Mores** 维护者流程（`main`）；2.6.2-preview 的差异见文末。
 
 ## 环境
 
@@ -30,7 +30,9 @@ dotnet build -c Release \
 ## 强名称签名
 
 仓库根目录存在 `key.snk` 时 Release 自动强名称签名，公钥令牌 `3ec73bb20070fa9c`。  
-`key.snk` 不入库；发布流水线使用保管的密钥，保证自动更新校验通过。
+`key.snk` 不入库。
+
+> 现状：目前 GitHub 上的官方 Release DLL（含 2.6.1 Mores）**未强签名**，因此自动更新只提示、不安装（见 [[Security-Model]]「自动更新」）。
 
 ## 部署
 
@@ -44,16 +46,22 @@ dotnet build -c Release \
 ## 自动更新（运行时）
 
 `auto_update_install` 从 GitHub Releases 拉取同名程序集，校验程序集名与签名。  
-只安装**正式稳定包**：跳过 prerelease/draft，以及 tag 名含 `beta` / `alpha` / `rc` / `preview` / `dev` 等标识的版本。tag 名本身不含这些标识的预发布（如 `v2.6.1_RIDGE`）必须在 GitHub 上勾选 **Pre-release**，否则会被当作稳定版推送。
+只安装**正式稳定包**：跳过 prerelease/draft，以及 tag 名含 `beta` / `alpha` / `rc` / `preview` / `dev` 等标识的版本。预发布一律在 GitHub 上勾选 **Pre-release**，tag 名也带 `preview`（如 `v2.6.2-preview_Holiday26`、`v2.6.1-preview_RIDGE`），双重保险。
 
 ## 发布检查清单（维护者）
 
-1. 更新 `Plugin.Version`、`SLDataAPI.csproj`（`Version` / `AssemblyVersion` / `FileVersion` / `InformationalVersion`）与用户可见版本字符串（当前 **2.6.1** / **RIDGE**）
+1. 更新 `Plugin.Version`、`SLDataAPI.csproj`（`Version` / `AssemblyVersion` / `FileVersion` / `InformationalVersion`）与用户可见版本字符串（当前 **2.6.1** / **Mores**）
 2. `dotnet build -c Release` 干净通过
 3. 运行相关单测（如 `tests/SLDataAPI.Auth.Tests`、Update、WebDav）
-4. 打 Git tag（如 `v2.6.1_RIDGE`），上传 Release 资产（`SLDataAPI.dll`、DevKit zip、`AdaptedPluginSample.dll`）；含内测功能的版本勾选 **Pre-release**
+4. 打 Git tag（正式版 `v<版本>_<代号>`，如 `v2.6.1_Mores`；预发布 `v<版本>-preview_<代号>`，如 `v2.6.2-preview_Holiday26`），上传 Release 资产（`SLDataAPI.dll`、DevKit zip、`AdaptedPluginSample.dll`）；预发布勾选 **Pre-release**
 5. 同步本 Wiki：现行接口改 [[HTTP-API]]；历史对照改 [[Old-HTTP-API]]
 6. 功能开发可走长期分支，**合入 `main` 并发正式包后再改稳定文档**
+
+## 2.6.2-preview（节日分支）
+
+- 分支 `preview/v2.6.2-holiday`，未合入 `main`。
+- 编译引用 SCP:SL **14.2.8**（Steam `holiday` 分支）的 `Assembly-CSharp.dll`：用 `-p:SCPSL_DIR=...` 指向 14.2.8 的 `Managed` 目录。用 14.2.7 的 DLL 编不过（缺新成员）。
+- 设计上在 14.2.7 运行时缺少新成员会自动回落，但**未在 14.2.7 服务器上实测**。详见 [[Holiday-Preview]]。
 
 ## 目录结构
 

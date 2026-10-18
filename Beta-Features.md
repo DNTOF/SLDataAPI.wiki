@@ -1,6 +1,6 @@
-# 内测功能（2.6.1 RIDGE）
+# 内测功能（2.6.1 起，默认关闭）
 
-**2.6.1 RIDGE** 是预发布版本（GitHub Pre-release，tag [`v2.6.1_RIDGE`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_RIDGE)，正式发布后可用）。本页的两项功能默认**全部关闭**；不开开关时行为与稳定版 **2.6.0 PEAK** 一致（文件沙箱的链接防护除外，见 [[Security-Model]]）。
+本页功能随 **2.6.1** 引入（先以 2.6.1-preview RIDGE 预发布，现包含在稳定版 **2.6.1 Mores**，tag [`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)），但仍属内测：两项开关默认**全部关闭**，不开时这些端点不存在。
 
 > 内测功能只在维护者本机做过加载冒烟与无鉴权探测，**带鉴权的端到端流程尚未完整测试**。请只在**测试服**打开开关，发现问题请 [开 Issue](https://github.com/DNTOF/SLDataAPI/issues)。
 

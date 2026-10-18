@@ -2,9 +2,9 @@
 
 面向在 SLDataAPI 仓库贡献功能的开发者。
 
-**`main` 当前版本：2.6.1 RIDGE**（预发布，tag [`v2.6.1_RIDGE`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_RIDGE)，正式发布后可用）；稳定版 **2.6.0 PEAK**（tag [`v2.6.0_PEAK`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.0_PEAK)）。
+**`main` 当前版本：2.6.1 Mores**（稳定版，tag [`v2.6.1_Mores`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.1_Mores)）。预发布 **2.6.2-preview Holiday26** 在分支 `preview/v2.6.2-holiday`（tag [`v2.6.2-preview_Holiday26`](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.2-preview_Holiday26)），见 [[Holiday-Preview]]。
 
-DevKit：Release 附件 `SLDataAPI-DevKit-v2.6.1_RIDGE.zip`（含内测端点清单；2.6.1 Release 发布后可下载）或 [`SLDataAPI-DevKit-v2.6.0_PEAK.zip`](https://github.com/DNTOF/SLDataAPI/releases/download/v2.6.0_PEAK/SLDataAPI-DevKit-v2.6.0_PEAK.zip)（`sl-dataapi-dev` skill + 冒烟脚本）。
+DevKit：Release 附件 [`SLDataAPI-DevKit-v2.6.1_Mores.zip`](https://github.com/DNTOF/SLDataAPI/releases/download/v2.6.1_Mores/SLDataAPI-DevKit-v2.6.1_Mores.zip)（`sl-dataapi-dev` skill + 冒烟脚本 + 内测端点清单）。
 
 ---
 
@@ -17,7 +17,7 @@ DevKit：Release 附件 `SLDataAPI-DevKit-v2.6.1_RIDGE.zip`（含内测端点清
 | `Data/` | `SLDataAPI.Data` | HTTP/WS JSON DTO |
 | `Control/` | `SLDataAPI.Control` | 路由 `ControlController`、WS `WsControlService`、`ControlAuth` |
 | `Auth/` | `SLDataAPI.Auth` | `ApiKeyService`、`EndpointAcl`、`RemoteCommandGuard` |
-| `Commands/` | `SLDataAPI.Commands` | `sldataapi` / `apikey`（本地 only） |
+| `Commands/` | `SLDataAPI.Commands` | `sldataapi` / `apikey` / `cert`（本地 only） |
 | `Services/` | `SLDataAPI.Services` | `HttpServer`、`DataCollector`、`MainThreadExecutor`、`ReportService`、`ControlLogService`、`WebDavUploader`、`UpdateChecker`… |
 | `Voice/` | `SLDataAPI.Voice` | SPY 转发 + 录音 |
 | `Map/` | `SLDataAPI.Map` | seed/layout/export |
@@ -65,7 +65,7 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 // ===== 举报（v2.5.4 推出）=====
 ```
 
-`Plugin.Version` 为单一真相（**2.6.1** · **RIDGE**）；`SLDataAPI.csproj` 的 `Version` / `InformationalVersion`、README / Wiki / Release tag 对齐。新功能注释写成「v2.6.1 推出，代号 RIDGE」。新文件顶部加 SPDX 头：
+`Plugin.Version` 为单一真相（**2.6.1** · **Mores**）；`SLDataAPI.csproj` 的 `Version` / `InformationalVersion`、README / Wiki / Release tag 对齐。新功能注释写成「v2.6.1 推出，代号 Mores」。新文件顶部加 SPDX 头：
 
 ```csharp
 // SPDX-License-Identifier: GPL-3.0-only
@@ -117,7 +117,7 @@ bool ok = PluginEndpointRegistry.TryRegister(
     out string error);
 ```
 
-### 写 / 动作路由（2.6.1 内测）
+### 写 / 动作路由（2.6.1 起内测）
 
 先 `TryRegister`，再调用 `TryRegisterActions` 追加动作（每次调用**替换**该插件此前的全部动作；每插件 ≤16）。动作经控制面 `POST /control/adapted/<id>/<action>` 调用，只有服务器打开 `beta_adapted_plugin_actions` 且调用方 Key 显式获得 `/control/adapted/` 授权时才可达（见 [[Beta-Features]]）。
 
@@ -245,7 +245,9 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 | 内容 | 页面 |
 |------|------|
 | 现行 HTTP / 控制 | [[HTTP-API]] |
-| 内测功能（2.6.1） | [[Beta-Features]] |
+| 内测功能（2.6.1 起） | [[Beta-Features]] |
+| 仅预发布（2.6.2-preview） | [[Holiday-Preview]] |
+| 常见问题 | [[Q&A]] |
 | 安全 / 配置 / 构建 | [[Security-Model]] · [[Configuration]] · [[Building]] |
 | 历史 2.5 对照 | [[Old-HTTP-API]] |
 
@@ -253,4 +255,4 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 
 ## 发布
 
-见 [[Building]]。正式 Release 请用带 `key.snk` 的本机构建并核对公钥令牌后再上传附件。DevKit zip 与 DLL 一并挂到对应 tag。
+见 [[Building]]。带 `key.snk` 的构建才能通过自动更新的签名校验；目前官方 Release 未签名（自动更新只提示）。DevKit zip 与 DLL 一并挂到对应 tag。

@@ -1,6 +1,6 @@
 # 配置参考
 
-对齐 **2.6.1 RIDGE**（预发布；稳定版 2.6.0 PEAK 除两个 `beta_*` 键外相同）。键名均为 **snake_case**（LabAPI `UnderscoredNamingConvention`）。
+对齐 **2.6.1 Mores**（稳定版，`main`）；相对 2.6.0 PEAK 多出 `tls_mode` 与两个 `beta_*` 键。2.6.2-preview Holiday26 没有新增配置键。键名均为 **snake_case**（LabAPI `UnderscoredNamingConvention`）。
 
 > **改配置后必须重启服务器才生效**（包括 `control_transport`、`http_port`、`voice_port`、`file_root`、`beta_*` 等全部键）。SLDataAPI 的端口、传输方式、各服务都在插件启用时按当时的配置建立；`/control/plugins` 的 `reload` 会跳过 SLDataAPI 自身，控制台 `reload configs` 也不会重建已启动的 HTTP / WS / 语音服务，结果可能是「半旧半新」。请以重启为准。
 
@@ -12,6 +12,7 @@
 | `apikey.config` | 同上目录（启用控制相关功能时生成/使用） |
 | `control_log.json` / `reports.json` | 同上目录 |
 | `update_check_state.json` | 同上目录（更新检查节流） |
+| `sld_tls.pfx` / `sld_tls.pwd` | 同上目录（2.6.1 起，自签 TLS 证书与随机密码；等同私钥，勿外传；见 [[Security-Model]]） |
 | `apikey_once_<id>.txt` | 同上目录（`apikey create` 一次性明文；约 5 分钟后自动删） |
 | 插件启停 | `LabAPI/configs/<端口>/<插件名>/properties.yml`（每个插件一份，如 `LabAPI/configs/7777/SLDataAPI/properties.yml`；可用 `/control/plugins` 的 `stage` + `apply` 代写，重启生效） |
 
@@ -36,6 +37,7 @@
 | verify_token | string | your_secret_token | 数据口；**必须改成强随机**，否则 fail-closed |
 | http_port | int | 8081 | HTTP 端口：数据口常驻；控制 WS（`/control`、`/ws/control`）也在此端口 |
 | push_interval_seconds | int | 8 | 快照刷新间隔（秒） |
+| tls_mode | string | optional | `off` \| `optional` \| `required`（2.6.1 起）：同端口自签 TLS，作用于 `http_port` 与 `voice_port`；非法值按 `optional`。见 [[Security-Model]] |
 | control_enabled | bool | false | 关则 `/control/*` 全 404 |
 | control_token | string | "" | **已废弃**，忽略并警告 |
 | control_transport | string | http | `http` \| `ws`，硬互斥；**重启后生效** |
@@ -98,7 +100,7 @@ keys:
     note: ""
 ```
 
-Key 列表由 `sldataapi apikey` 命令维护；勿手改 fingerprint。创建时明文写入一次性文件（约 5 分钟自动删）；命令只回路径。
+Key 列表由 `sldataapi apikey` 命令维护；勿手改 fingerprint。`apikey.config` 只在插件启用时读取；运行中手改不会生效，而且下一次 `create` / `revoke` 会按内存里的列表**整份重写**该文件，把手改内容覆盖掉。要换角色请新建一把 Key（见 [[Q&A]]）。创建时明文写入一次性文件（约 5 分钟自动删）；命令只回路径。
 
 按 Key 细调权限用 `endpoints_override`（值可为 `true` / `false` 或 `{ read: bool, write: bool }`；最长前缀匹配）：
 
@@ -128,14 +130,15 @@ keys:
 ### 启动横幅怎么读
 
 ```text
-SLDataAPI v2.6.1 (2.6.1 RIDGE / LabAPI) enabled. HTTP on port 8081. Control API: WS 模式，API Key. Voice: 启用(端口 8082).
+SLDataAPI v2.6.1 (2.6.1 Mores / LabAPI) enabled. HTTP on port 8081. Control API: WS 模式，API Key. Voice: 启用(端口 8082). TLS: optional, SHA-256 AB:CD:…:EF.
 ```
 
 - `HTTP on port 8081` 指的是**常驻的 HTTP 监听**（数据口 `/get_sl_data`、`/plugins/*`），无论 `control_transport` 是什么都会绑定（数据口 fail-closed 且控制面未启用时除外）。
 - `Control API: WS 模式` 表示控制面只接受 `ws://<host>:8081/control` 的 WS 升级（与数据口**共用同一端口**），HTTP `/control/*` 返回 404 `transport_mismatch`；`HTTP 模式` 则相反。
 - 语音在单独的 `voice_port`。该端口被占用时语音服务启动失败（无自动回退），请换一个空闲端口。
+- 末尾 `TLS: <mode>, SHA-256 <指纹>` 是当前 `tls_mode` 与证书指纹（`off` 时只有 `TLS: off`）；客户端固定指纹时以这里或 `sldataapi cert show` 为准。
 - 改 `control_transport` 后要**重启服务器**，横幅才会变化。
 
-### 内测开关（2.6.1）
+### 内测开关（2.6.1 起）
 
 `beta_adapted_plugin_actions`、`beta_file_root_ws` 默认 `false`；升级后首次加载由 LabAPI 自动补进 `config.yml`。打开后需重启，并给 Key 显式授权 `/control/adapted/`、`/control/files/`（admin 不自动获得）。详见 [[Beta-Features]]。
