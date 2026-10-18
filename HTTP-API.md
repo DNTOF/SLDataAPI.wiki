@@ -49,7 +49,7 @@ X-SLDataAPI-Key: <api_key>
 | `405` | 非 POST |
 | `413` | body > 64KB |
 | `426` | `tls_mode: required` 下的明文请求（`data.code = "tls_required"`），见下文「TLS」 |
-| `501` | 已知占位（inventory / dummies） |
+| `501` | 已知占位（inventory / dummies；inventory 的实现见文末「开发中」） |
 
 响应体统一：`{ "success", "message", "data" }`。
 
@@ -256,6 +256,138 @@ curl -s -X POST "http://<host>:8081/control/staffchat" \
 | `/control/slplayer` | `/control/plugins/slplayer` |
 
 **无兼容别名**；旧 path → 404 或 403。
+
+---
+
+## 开发中（尚未发布）
+
+> 以下端点 / 字段在开发分支上，**当前 Release 没有**；发布后并入上文。对接方请按「字段缺失 = 不支持」处理。
+
+### 统一错误码（`data.code`）
+
+新端点的业务失败仍用统一信封 `{ "success": false, "message", "data" }`，`data.code` 为机器可读码：
+
+| HTTP | `data.code` | 含义 |
+|------|------|------|
+| 400 | `invalid_item` / `invalid_candy` / `invalid_color` / `invalid_flicker` / `amount_exceeds_limit` / `ammo_not_supported` | 参数非法（`invalid_candy` 附 `valid` 列表，`amount_exceeds_limit` 附 `max`） |
+| 409 | `holiday_inactive` | 节日功能未开启（见下文「节日门控」） |
+| 409 | `inventory_full` / `add_failed` / `candy_bag_full` | 物品栏 / 糖果袋已满，或游戏拒绝添加 |
+| 501 | `feature_unavailable` | 当前游戏版本没有该功能所需的类型 / 成员 |
+
+### 节日门控
+
+节日专属功能（节日物品、节日效果、节日糖果）在**运行时**判定是否可用：以游戏自身的可用性（`IHolidayItem` / `IHolidayEffect.IsAvailable`、当前糖果池）和当前节日（`GameCore.Version.ActiveHoliday`）为准。游戏下次开启同一节日时**无需改插件**即自动可用；节日结束后调用不会报 500，而是：
+
+```json
+HTTP 409
+{"success":false,"message":"节日功能未开启：candy:Evil 需要 Halloween，当前节日 None",
+ "data":{"code":"holiday_inactive","feature":"candy:Evil","active_holiday":"None","required":["Halloween"]}}
+```
+
+| 字段 | 说明 |
+|------|------|
+| `feature` | `item:<ItemType>` / `effect:<效果类名>` / `candy:<CandyKindID>` |
+| `active_holiday` | 当前节日（`None` / `Christmas` / `Halloween` / `AprilFools`） |
+| `required` | 任一满足即可的节日列表 |
+| `simulated` | 仅测试钩子开启时出现，值为 `true` |
+
+未来游戏版本删除或改名相关类型时，插件按名称反射查找失败 → `501 feature_unavailable`（fail-closed），不会加载失败。
+
+**测试钩子**：服务器进程环境变量 `SLDATAAPI_HOLIDAY_OVERRIDE=None`（或 `Christmas` / `Halloween` / `AprilFools`）让门控按该节日模拟判定，**只收紧不放宽**（游戏本身不可用的功能不会因此变为可用），不改游戏；启动时告警，勿用于生产服。
+
+### `/control/player/inventory`
+
+| body | 作用 | ACL 读写 |
+|------|------|----------|
+| `{"target":"2"}` 或 `"action":"list"` | 物品与弹药 | 读 |
+| `{"target":"2","action":"add","item":"Lantern","amount":2}` | 发放物品，`amount` 默认 1、上限 8 | 写 |
+| `{"target":"2","action":"remove","item":"Medkit","amount":3}` | 移除同类物品，上限 8 | 写 |
+| `{"target":"2","action":"clear","clear_ammo":false}` | 清空物品（`clear_ammo: true` 同时清弹药） | 写 |
+
+`item` 为 `ItemType` 枚举名（大小写不敏感）；弹药类型（`Ammo*`）→ 400 `ammo_not_supported`。`add` 遇物品栏满时停止，返回实际发放数；一个都没发出 → 409 `inventory_full`。节日物品（如 `MarshmallowItem`、圣诞的 `Coal` / `Snowball`）未开启 → 409 `holiday_inactive`；`Lantern` 不受节日限制。
+
+```json
+{"success":true,"message":"已发放 2/2 个 Lantern","data":{"requested":2,
+ "added":[{"type":"Lantern","serial":498},{"type":"Lantern","serial":499}],
+ "inventory":{"nickname":"Dum1","player_id":2,"count":3,"capacity":8,
+   "items":[{"type":"SCP330","serial":497},{"type":"Lantern","serial":498},{"type":"Lantern","serial":499}],"ammo":{}}}}
+```
+
+### `/control/player/candy`
+
+```bash
+curl -s -X POST "http://<host>:8081/control/player/candy" \
+  -H "Authorization: Bearer YOUR_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"target":"2","candy":"Evil","amount":1}'
+```
+
+| 字段 | 说明 |
+|------|------|
+| `candy` | `CandyKindID` 名（`Rainbow` / `Yellow` / `Purple` / `Red` / `Green` / `Blue` / `Pink` / `Black`；万圣节另有 `Orange` / `White` / `Gray` / `Brown` / `Evil`）；空或 `"random"` = 从当前糖果池随机 |
+| `amount` | 默认 1，上限 6（糖果袋容量）；袋满时停止，返回实际数量 |
+
+```json
+{"success":true,"message":"已发放 1/1 颗糖果","data":{"requested":1,"given":["Evil"],"bag":["Evil"],
+ "candy_pool":"haunted","active_holiday":"Halloween"}}
+```
+
+糖果池随游戏节日切换：万圣节为 13 种闹鬼糖果（`candy_pool: haunted`），否则 8 种普通糖果（`normal`）。节日专属糖果在节日外 → 409 `holiday_inactive`（`data.available_candies` 列出当前可用糖果）。注意游戏本身的副作用：万圣节版本中部分糖果（如 `Gray`、`Orange`）会造成友伤。
+
+### 棉花糖人（`MarshmallowEffect`）
+
+经现有 `/control/player/effects` 开启，不另设端点：
+
+```json
+{"target":"2","effect":"MarshmallowEffect","effect_duration":30,"effect_intensity":1}
+```
+
+游戏行为：开启时玩家**丢出全部物品**并获得 `MarshmallowItem`；`effect_intensity: 0` 关闭。万圣节 / 圣诞节以外 → 409 `holiday_inactive`；关闭效果永远允许。
+
+### `/control/map/status`（只读）
+
+body `{}`。各段读取失败（如大厅阶段尚未生成地图）时为 `null`。
+
+```json
+{"success":true,"message":"ok","data":{
+ "round":{"started":true,"ended":false,"duration_seconds":33,"locked":false,"lobby_locked":false,"players":1,
+   "total_deaths":0,"killed_by_scps":0,"escaped_class_d":0,"escaped_scientists":0,"surviving_scps":0,"changed_into_zombies":0},
+ "decontamination":{"status":"None","is_decontaminating":false,"server_time":33.2},
+ "generators":{"total":3,"engaged":0,"list":[{"room":"HczWarhead","engaged":false,"activating":false,"remaining_time":125,"is_open":false,"is_unlocked":false}]},
+ "warhead":{"exists":true,"lever":false,"locked":false,"authorized":false,"in_progress":false,"detonated":false,"time_until_detonation":null},
+ "scp914":{"knob":"Rough","is_upgrading":false},
+ "holiday":{"active_holiday":"Halloween","game_version":"<游戏版本>","candy_pool":"haunted","candy_kinds":["Green","…"],"test_override":null}}}
+```
+
+`decontamination.status`：`None`（正常倒计时）/ `Disabled` / `Forced`。
+
+### `/control/map/facility` 灯光新参数
+
+| 字段 | 说明 |
+|------|------|
+| `color` | `#RGB` / `#RRGGBB` / `#RRGGBBAA`；`"reset"` 清除覆盖色；非法 → 400 `invalid_color` |
+| `flicker_seconds` | 闪烁（短暂熄灯）秒数，钳制到 0.1-300；与 `lights_off: true` 同给时以 `lights_off` 为准 |
+| `scope` | `"all"` = 全部房间（忽略 `room_type`） |
+
+```json
+{"action":"lights","scope":"all","color":"#FF6A00"}
+```
+
+只给 `room_type` 而不给 `color` / `flicker_seconds` / `lights_off` 时与旧行为一致（立即恢复照明）。
+
+### `/control/player/data` 新字段
+
+`max_health`、`artificial_health` / `max_artificial_health`、`hume_shield` / `max_hume_shield`、`stamina`（0-1）、`items`（`[{type,serial}]`）、`ammo`（`{类型:数量}`）、`group`（徽章文本）、`godmode`、`noclip`、`bypass`、`overwatch`、`spectating`（`{nickname,userid,player_id}` 或 `null`）、`zone`、`is_speaking`、`is_muted`、`is_intercom_muted`、`voice_channel`、`is_dummy`。逐项容错，读取失败为 `null`；**不含 IP**。`target` 先按 UserId 精确匹配，未命中再按 PlayerId / 昵称解析（与其他玩家端点一致）。
+
+### ACL
+
+| 键 | admin | duty |
+|----|------|------|
+| `/control/player/inventory` | 默认开（读写） | 默认拒绝 |
+| `/control/player/candy` | 默认开 | 默认拒绝 |
+| `/control/map/status` | 开（`/control/map/`） | 可读（`/control/map/`） |
+
+已有 `apikey.config` 的 `endpoint_catalog` 若写有 `/control/player/inventory: false`（旧版生成的文件会写），以文件为准，需改为 `true` 并重启。`inventory` 的 `list`（或不带 `action`）按读计入 ACL，不写审计；其余写操作写入 `control_log`。
 
 ---
 

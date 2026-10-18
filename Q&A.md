@@ -67,7 +67,15 @@ sldataapi apikey revoke <旧id>
 
 ### Q：`/control/player/data` 找不到玩家，其他端点用同样的 `target` 却可以？
 
-`/control/player/data` 的 `target` 只按 **UserId**（如 `7656...@steam`）查找；其他玩家类端点按 PlayerId → UserId → IP → 昵称依次解析。查数据时请传 UserId。
+`/control/player/data` 的 `target` 只按 **UserId**（如 `7656...@steam`）查找；其他玩家类端点按 PlayerId → UserId → IP → 昵称依次解析。查数据时请传 UserId。开发分支已改为 UserId 未命中时按其他端点同样的规则解析。
+
+### Q：admin Key 调 `/control/player/inventory` 返回 403？
+
+旧版生成的 `apikey.config` 在 `endpoint_catalog`（以及模板）里写了 `/control/player/inventory: false`（当时是 501 占位），文件优先于内置默认值。实现物品栏的版本里，把它改为 `true` 并重启即可；duty 默认仍拒绝。
+
+### Q：糖果 / 棉花糖人 / 节日物品返回 409 `holiday_inactive`？
+
+当前游戏版本没有开启该节日（`data.active_holiday` 为当前节日，`data.required` 为需要的节日）。这是正常的结构化回应，不是故障；游戏下次开启该节日时会自动恢复，无需改插件。若 `data.simulated` 为 `true`，说明服务器设置了测试钩子环境变量 `SLDATAAPI_HOLIDAY_OVERRIDE`，去掉即可。返回 `501 feature_unavailable` 则表示当前游戏版本已没有该功能。
 
 ---
 

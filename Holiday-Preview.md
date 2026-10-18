@@ -45,6 +45,10 @@ curl -s -X POST "http://<host>:8081/control/player/effects" \
 
 上例给 2 号玩家 30 秒全部门权限。ACL 与审计沿用原端点（admin 默认开放、duty 默认拒绝，写入 `control_log`）。
 
+## 节日门控（开发中）
+
+开发分支为节日专属功能（棉花糖人效果、`MarshmallowItem` / 圣诞物品、万圣节糖果）加了运行时门控：节日开启时直接可用，节日结束或换到正式版游戏时返回 `409 holiday_inactive`（结构化，不报 500），下次游戏重新开启该节日时**无需更新插件**即恢复可用。完整说明、错误体与测试钩子 `SLDATAAPI_HOLIDAY_OVERRIDE` 见 [[HTTP-API]]「开发中」一节。
+
 ## 更新检查
 
 预发布构建（`InformationalVersion` 含 `preview` 等标记）在**同版本号的正式版**发布后也会提示更新（例如 `x.y.z-preview` → `x.y.z`）；正式版构建行为不变。

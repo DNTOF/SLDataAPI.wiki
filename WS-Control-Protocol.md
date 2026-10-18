@@ -95,6 +95,24 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 | elevator_used | `elevator_group` |
 | door_opened | `door`, `can_open` |
 
+**开发中（尚未发布）**的低频事件，数据均不含 IP。玩家块 = `nickname` / `userid` / `player_id`，带前缀时如 `issuer_nickname`：
+
+| event | data 要点 |
+|-------|-----------|
+| player_banned | 玩家块、`issuer_*`、`reason`、`duration_seconds`（离线封禁时仅回传账号 ID） |
+| player_kicked | 玩家块、`issuer_*`、`reason` |
+| player_escaped | 玩家块、`old_role`、`new_role`、`scenario` |
+| player_role_changed | 玩家块、`old_role`、`new_role`、`reason`（`RemoteAdmin` / `Respawn` / `Died` / `RoundStart` …） |
+| player_reported | `kind`（`player` / `cheater`）、`source`（`game` = 游戏内举报，`plugin` = 插件举报面板，带 `id`）、`reporter_*`、`target_*`、`reason` |
+| wave_respawned | `faction`（`FoundationStaff` = MTF，`FoundationEnemy` = 混沌）、`count`、`players` |
+| decontamination_started | `{}` |
+| generator_activated | `room`、`engaged`、`total` |
+| scp_terminated | 玩家块、`role`、`announcement`（CASSIE 播报词） |
+| warhead_started | `automatic`、触发者玩家块（控制面 / 控制台触发时为 `Dedicated Server`） |
+| warhead_stopped / warhead_detonated | 触发者玩家块 |
+
+不推送移动、开火、语音等高频事件。
+
 断开期间事件**不补发**；重连后需重新订阅。
 
 ---
