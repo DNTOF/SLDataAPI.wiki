@@ -1,6 +1,6 @@
 # 构建与发布
 
-对齐 `main` 上的维护者流程；预发布（节日分支）的差异见文末。
+对齐 `main` 上的维护者流程；预发布的差异见文末。
 
 ## 环境
 
@@ -57,11 +57,11 @@ dotnet build -c Release \
 5. 同步本 Wiki：现行接口改 [[HTTP-API]]；历史对照改 [[Old-HTTP-API]]
 6. 功能开发可走长期分支，**合入 `main` 并发正式包后再改稳定文档**
 
-## 预发布（节日分支）
+## 预发布
 
-- 源码在 `preview/*` 分支（节日分支版本），未合入 `main`。
-- 编译引用 SCP:SL Steam `holiday` 分支的 `Assembly-CSharp.dll`：用 `-p:SCPSL_DIR=...` 指向该分支的 `Managed` 目录。用正式版游戏的 DLL 编不过（缺新成员）。
-- 设计上在正式版游戏上运行时缺少新成员会自动回落，但**未实测**。所需游戏版本见 [[Holiday-Preview]]。
+- 源码在 `preview/*` 分支，未合入 `main`；发布正式版时合入 `main`。
+- 需要针对 Steam 测试分支编译时，用 `-p:SCPSL_DIR=...` 指向该分支的 `Managed` 目录。
+- 节日相关的游戏类型一律按名称反射查找，游戏版本缺少时运行时 fail-closed，见 [[Holiday-Features]]。
 
 ## 目录结构
 

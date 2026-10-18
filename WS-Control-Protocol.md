@@ -95,7 +95,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 | elevator_used | `elevator_group` |
 | door_opened | `door`, `can_open` |
 
-**开发中（尚未发布）**的低频事件，数据均不含 IP。玩家块 = `nickname` / `userid` / `player_id`，带前缀时如 `issuer_nickname`：
+扩展的低频事件，数据均不含 IP。玩家块 = `nickname` / `userid` / `player_id`，带前缀时如 `issuer_nickname`：
 
 | event | data 要点 |
 |-------|-----------|

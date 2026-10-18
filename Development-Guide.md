@@ -2,7 +2,7 @@
 
 面向在 SLDataAPI 仓库贡献功能的开发者。
 
-**`main` 为当前稳定版**（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）。预发布在 `preview/*` 分支（tag `v<版本>-preview_<代号>`），见 [[Holiday-Preview]]。
+**`main` 为当前稳定版**（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）。预发布在 `preview/*` 分支（tag `v<版本>-preview_<代号>`）。节日功能见 [[Holiday-Features]]。
 
 DevKit：[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) 附件 `SLDataAPI-DevKit-v<版本>_<代号>.zip`（`sl-dataapi-dev` skill + 冒烟脚本 + 内测端点清单）。
 
@@ -246,7 +246,7 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 |------|------|
 | 现行 HTTP / 控制 | [[HTTP-API]] |
 | 内测功能 | [[Beta-Features]] |
-| 仅预发布通道 | [[Holiday-Preview]] |
+| 节日功能 | [[Holiday-Features]] |
 | 常见问题 | [[Q&A]] |
 | 安全 / 配置 / 构建 | [[Security-Model]] · [[Configuration]] · [[Building]] |
 | 旧版接口对照 | [[Old-HTTP-API]] |

@@ -7,7 +7,7 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 | **稳定版** | 生产服使用；源码在 `main` | [最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) |
 | **预发布** | GitHub Pre-release，只建议测试服使用；源码在 `preview/*` 分支，不自动推送 | [全部 Release](https://github.com/DNTOF/SLDataAPI/releases) |
 
-本 Wiki 描述 `main` 上的当前稳定版；只在预发布通道提供的功能单独标注（目前见 [[Holiday-Preview]]）。具体版本号与每版改动见 [更新日志](https://github.com/DNTOF/SLDataAPI/blob/main/CHANGELOG.md)。
+本 Wiki 描述 `main` 上的当前稳定版；只在预发布通道提供的功能会单独标注（目前没有）。具体版本号与每版改动见 [更新日志](https://github.com/DNTOF/SLDataAPI/blob/main/CHANGELOG.md)。
 
 常见问题先看 [[Q&A]]。
 
@@ -21,7 +21,7 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 | [[HTTP-API]] | **现行** HTTP / 控制 API |
 | [[Q&A]] | **常见问题**：安装、API Key、TLS、传输模式、更新检查、反馈渠道 |
 | [[Beta-Features]] | **内测开关**（默认关闭）：适配插件写操作、FileRoot 分块读写 |
-| [[Holiday-Preview]] | **仅预发布通道**：SCP:SL 节日测试分支新增字段与参数 |
+| [[Holiday-Features]] | 节日版本新增字段、节日专属功能与自动回退 |
 | [[Old-HTTP-API]] | **历史** 旧版接口（`control_token` + 旧路径，仅对照） |
 | [[WS-Control-Protocol]] | 控制 WebSocket（call / 事件） |
 | [[Voice-Forwarding]] | 语音 WS（SPY） |

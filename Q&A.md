@@ -11,7 +11,7 @@
 | 你的服务器 | 建议 |
 |------|------|
 | 正式版游戏，生产服 | **稳定版**：[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) |
-| SCP:SL Steam `holiday` 测试分支，测试服 | 可试**预发布**（Pre-release），见 [[Holiday-Preview]] |
+| 测试服，想提前试新功能 | 有预发布（Pre-release）时可试，见 [全部 Release](https://github.com/DNTOF/SLDataAPI/releases) |
 
 旧版本不再维护，请保持在最新稳定版。
 
@@ -24,9 +24,9 @@
 
 详见 [[Building]]「部署」。
 
-### Q：预发布（节日分支）版能装在正式版游戏上吗？
+### Q：预发布版能装在生产服上吗？
 
-不建议。它按节日测试分支编译，设计上在正式版游戏上运行时缺少新成员会自动回落，但**没有实测**。正式版游戏请用稳定版。
+不建议。预发布只建议在测试服使用，生产服请用稳定版。节日功能已并入稳定版，见 [[Holiday-Features]]。
 
 ### Q：改了 `config.yml` 没生效？
 
@@ -67,7 +67,7 @@ sldataapi apikey revoke <旧id>
 
 ### Q：`/control/player/data` 找不到玩家，其他端点用同样的 `target` 却可以？
 
-`/control/player/data` 的 `target` 只按 **UserId**（如 `7656...@steam`）查找；其他玩家类端点按 PlayerId → UserId → IP → 昵称依次解析。查数据时请传 UserId。开发分支已改为 UserId 未命中时再按 PlayerId / 昵称解析（不按 IP）。
+`/control/player/data` 的 `target` 先按 **UserId**（如 `7656...@steam`）精确匹配，再按 PlayerId → UserId（忽略大小写）→ 昵称解析，**不按 IP 匹配**；其他玩家类端点按 PlayerId → UserId → IP → 昵称依次解析。传 IP 查不到属预期，请改传 UserId 或 PlayerId。较旧版本只按 UserId 查找，请先升级。
 
 ### Q：admin Key 调 `/control/player/inventory` 返回 403？
 

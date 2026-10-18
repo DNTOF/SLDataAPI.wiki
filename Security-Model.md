@@ -68,7 +68,7 @@
 - 目前 GitHub Release 上的官方 DLL **未强签名**，所以实际效果是：发现新版只在日志提示，需手动替换 DLL。
 - 启动 + 默认 72h 静默复查；**跳过** GitHub 上标记为 prerelease/draft，以及 tag 名含 `beta` / `alpha` / `rc` / `preview` / `dev` 等标识的版本（避免装到非正式包）。
 - 检查走 GitHub `releases/latest`（本身就不返回 prerelease/draft），所以预发布（`v<版本>-preview_<代号>`）不会推给稳定版用户。
-- 仅预发布构建：程序集版本带 `preview` 标记时，同版本号的正式版发布后也会提示更新（如 `x.y.z-preview` → `x.y.z`）。见 [[Holiday-Preview]]。
+- 仅预发布构建：程序集版本带 `preview` 标记时，同版本号的正式版发布后也会提示更新（如 `x.y.z-preview` → `x.y.z`）。
 
 ### WebDAV
 

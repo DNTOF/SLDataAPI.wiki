@@ -2,7 +2,7 @@
 
 现行接口文档，适用于 `main` 上的当前稳定版（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）。
 
-内测端点（默认关闭）见 [[Beta-Features]]。**仅预发布通道**才有的字段 / 参数单独列在 [[Holiday-Preview]]，稳定版没有。
+内测端点（默认关闭）见 [[Beta-Features]]。节日版本相关字段与节日专属功能的概览见 [[Holiday-Features]]。
 
 下文示例用 `http://`；`tls_mode` 为 `optional` 时同一端口也可用 `https://` / `wss://`，为 `required` 时**必须**用 `https://` / `wss://`（明文返回 426），见下文「TLS」。
 
@@ -49,7 +49,7 @@ X-SLDataAPI-Key: <api_key>
 | `405` | 非 POST |
 | `413` | body > 64KB |
 | `426` | `tls_mode: required` 下的明文请求（`data.code = "tls_required"`），见下文「TLS」 |
-| `501` | 已知占位（inventory / dummies；inventory 的实现见文末「开发中」） |
+| `501` | 已知占位（`dummies`）；或当前游戏版本缺少功能所需类型（`feature_unavailable`） |
 
 响应体统一：`{ "success", "message", "data" }`。
 
@@ -151,12 +151,12 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 
 | 分组 | 路径 | 备注 |
 |------|------|------|
-| Player | `/control/player/data` · `role` · `effects` · `inventory` | `inventory` → **501** |
+| Player | `/control/player/data` · `role` · `effects` · `inventory` · `candy` | `inventory` / `candy` 见下文 |
 | Moderation | `/control/moderation/kick` · `ban` · `mute` · `msg` · `ban_list` · `ban/add` · `ban/revoke` | |
 | Admin | `/control/admin/teleport` · `state` | |
 | Broadcast | `/control/broadcast` · `/control/staffchat` | 已实现；admin 默认开，duty 默认关 |
 | Round | `/control/round` · `round/warhead` · `round/wave` | |
-| Map | `/control/map/facility` · `layout` · `export` · `seed` | |
+| Map | `/control/map/facility` · `layout` · `export` · `seed` · `status` | `status` 只读 |
 | Other | `/control/cassie` · `/control/dummies` | `dummies` → **501** |
 | 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin） |
 | 内测 | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
@@ -171,7 +171,6 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | `/control/plugins`、`/control/plugins/` | 插件列表 / 启停、`plugins/slplayer` |
 | `/control/files/` | 全部文件端点 |
 | `/control/adapted/` | 适配插件动作（内测） |
-| `/control/player/inventory` | 占位（501） |
 
 需要时对单把 Key 用 `endpoints_override` 显式放开（写法见 [[Beta-Features]]「权限（ACL）」一节 与 [[Configuration]]）。ACL 为最长前缀匹配：以 `/` 结尾的键同时覆盖不带斜杠的同名路径，因此放开插件管理时请把 `/control/plugins` 与 `/control/plugins/` **一起**设为 true（只设前者会被后者的 false 盖住）。
 
@@ -259,13 +258,11 @@ curl -s -X POST "http://<host>:8081/control/staffchat" \
 
 ---
 
-## 开发中（尚未发布）
-
-> 以下端点 / 字段在开发分支上，**当前 Release 没有**；发布后并入上文。对接方请按「字段缺失 = 不支持」处理。
+## 物品栏、糖果、设施状态与节日门控
 
 ### 统一错误码（`data.code`）
 
-新端点的业务失败仍用统一信封 `{ "success": false, "message", "data" }`，`data.code` 为机器可读码：
+这些端点的业务失败仍用统一信封 `{ "success": false, "message", "data" }`，`data.code` 为机器可读码：
 
 | HTTP | `data.code` | 含义 |
 |------|------|------|
@@ -293,7 +290,7 @@ HTTP 409
 
 未来游戏版本删除或改名相关类型时，插件按名称反射查找失败 → `501 feature_unavailable`（fail-closed），不会加载失败。
 
-**测试辅助（正式版保留）**：服务器进程环境变量 `SLDATAAPI_HOLIDAY_OVERRIDE=None`（或 `Christmas` / `Halloween` / `AprilFools`）让门控按该节日模拟判定，**只收紧不放宽**（游戏本身不可用的功能不会因此变为可用），不改游戏；启动时告警，勿用于生产服。
+**测试辅助**：服务器进程环境变量 `SLDATAAPI_HOLIDAY_OVERRIDE=None`（或 `Christmas` / `Halloween` / `AprilFools`）让门控按该节日模拟判定，**只收紧不放宽**（游戏本身不可用的功能不会因此变为可用），不改游戏；启动时告警，勿用于生产服。
 
 ### `/control/player/inventory`
 
@@ -361,7 +358,7 @@ body `{}`。各段读取失败（如大厅阶段尚未生成地图）时为 `nul
 
 `decontamination.status`：`None`（正常倒计时）/ `Disabled` / `Forced`。
 
-### `/control/map/facility` 灯光新参数
+### `/control/map/facility` 灯光参数
 
 | 字段 | 说明 |
 |------|------|
@@ -375,11 +372,11 @@ body `{}`。各段读取失败（如大厅阶段尚未生成地图）时为 `nul
 
 只给 `room_type` 而不给 `color` / `flicker_seconds` / `lights_off` 时与旧行为一致（立即恢复照明）。
 
-### `/control/player/data` 新字段
+### `/control/player/data` 扩展字段
 
 `max_health`、`artificial_health` / `max_artificial_health`、`hume_shield` / `max_hume_shield`、`stamina`（0-1）、`items`（`[{type,serial}]`）、`ammo`（`{类型:数量}`）、`group`（徽章文本）、`godmode`、`noclip`、`bypass`、`overwatch`、`spectating`（`{nickname,userid,player_id}` 或 `null`）、`zone`、`is_speaking`、`is_muted`、`is_intercom_muted`、`voice_channel`、`is_dummy`。逐项容错，读取失败为 `null`；**不含 IP**。`target` 先按 UserId 精确匹配，未命中再按 PlayerId → UserId（忽略大小写）→ 昵称解析，**不按 IP 匹配**（其他玩家端点仍支持 IP）。
 
-### ACL
+### 这些端点的 ACL
 
 | 键 | admin | duty |
 |----|------|------|
