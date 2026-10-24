@@ -68,8 +68,9 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 `Plugin.Version` 为单一真相（版本号；代号写在 `InformationalVersion`）；`SLDataAPI.csproj` 的 `Version` / `InformationalVersion`、README / Wiki / Release tag 对齐。新功能注释写成「v<版本> 推出，代号 <代号>」。新文件顶部加 SPDX 头：
 
 ```csharp
-// SPDX-License-Identifier: GPL-3.0-only
-// Copyright (C) 2026 DNT_OF (https://github.com/DNTOF/SLDataAPI)
+// Copyright (C) 2026 DNT_OF
+// SPDX-License-Identifier: Apache-2.0
+// Original project: https://github.com/DNTOF/SLDataAPI
 ```
 
 ---
