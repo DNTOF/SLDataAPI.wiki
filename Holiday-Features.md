@@ -1,6 +1,6 @@
 # 节日相关功能
 
-SCP:SL 的节日版本（目前公开分支为 **14.2.8** 万圣节版本）新增的接口，以及插件对节日专属功能的运行时门控。内容均在当前稳定版中，[[HTTP-API]] 有完整端点说明。
+SCP:SL 节日版本带来的接口，以及插件对节日专属功能的运行时门控（当前节日由游戏构建的 `ActiveHoliday` 决定，例如万圣节结束后公开分支会回到 `None`）。内容均在当前稳定版中，[[HTTP-API]] 有完整端点说明。
 
 ---
 
@@ -19,7 +19,7 @@ SCP:SL 的节日版本（目前公开分支为 **14.2.8** 万圣节版本）新�
 | `temporary_bypass` | `active` / `intensity` / `level`（`none` / `scp_override`（强度 1）/ `all`（强度 ≥2））/ `time_left` / `grants_door_access`（本服游戏版本中该效果是否参与开门判定） |
 | `effect_door_permissions` | 所有生效效果提供的开门权限合集（`DoorPermissionFlags`，如 `None` / `ScpOverride` / `All`） |
 
-> 14.2.8 起开门判定顺序为「效果 → 角色 → 手持物品」，任一效果给出足够权限即放行。
+> 开门判定顺序为「效果 → 角色 → 手持物品」（效果可提供开门权限时），任一效果给出足够权限即放行。
 
 ## `/control/player/effects`：`effect_intensity`
 
