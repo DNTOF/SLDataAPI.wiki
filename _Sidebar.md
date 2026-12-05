@@ -2,9 +2,12 @@
 
 - [[Home]]
 - [[Q&A]]（常见问题）
+- [[Ecosystem]]（客户端与集成）
 - 接口
   - [[HTTP-API]]
   - [[WS-Control-Protocol]]
+  - [[Danger-Zone]]（危险区，默认关）
+  - [[Log-Usage]]（日志空间）
   - [[Beta-Features]]（内测开关，默认关）
   - [[Holiday-Features]]（节日功能）
   - [[Old-HTTP-API]]（旧版历史）

@@ -89,8 +89,7 @@ C# `ReportMaxRecords` → YAML `report_max_records`。单字段错误可能导�
 
 ### 501 占位
 
-未实现：`Stub501("name")`。当前仍为 501：`/control/player/inventory`、`/control/dummies`。  
-已实现：`/control/broadcast`、`/control/staffchat`。
+还没实现的端点走 `Stub501`。`/control/broadcast`、`/control/staffchat`、`/control/player/inventory`、`/control/dummies` 已经实现。假人见 [[HTTP-API]]。当前游戏版本缺少对应类型时，相关调用返回 `501 feature_unavailable`。
 
 ### 远程命令护栏
 
@@ -231,11 +230,29 @@ DevKit 冒烟：
 
 仅对**自有服务器**；勿把真实密钥写进脚本。
 
+`tests/` 下有四套独立的 net8.0 xUnit 项目，直接编译对应的纯逻辑源文件，**不引用**主工程 `SLDataAPI.csproj`。因此不需要游戏程序集、LabAPI 或 Unity，也不会编译、签名或打包 `SLDataAPI.dll`。四套合计 1200 余个自动化回归用例。
+
+| 套件 | 覆盖范围 |
+|------|----------|
+| `SLDataAPI.Auth.Tests` | 鉴权、API Key 交付、端点 ACL、终端角色硬隔离与脱敏、路径沙箱、TLS 策略、WS 调用闸门 |
+| `SLDataAPI.Features.Tests` | 节日闸门、端点入参规则、远程终端超时 / 会话上限 / 输出截断 / 审计、玩家查找、反射查找、录音 sidecar / 服务端实时混音 / 保留分组 / 非 root 录音与回放守卫、回合回放帧构建 / 目录与窗口查询、危险区插件探测 / 安装 / 暂存清扫 / 出厂重置 |
+| `SLDataAPI.Update.Tests` | 更新检查与强名称判定 |
+| `SLDataAPI.WebDav.Tests` | WebDAV 上传规则 |
+
 ```bash
-dotnet test tests/SLDataAPI.Auth.Tests
-dotnet test tests/SLDataAPI.Update.Tests
-dotnet test tests/SLDataAPI.WebDav.Tests
+dotnet test tests/SLDataAPI.Auth.Tests/SLDataAPI.Auth.Tests.csproj -c Release
+dotnet test tests/SLDataAPI.Features.Tests/SLDataAPI.Features.Tests.csproj -c Release
+dotnet test tests/SLDataAPI.Update.Tests/SLDataAPI.Update.Tests.csproj -c Release
+dotnet test tests/SLDataAPI.WebDav.Tests/SLDataAPI.WebDav.Tests.csproj -c Release
 ```
+
+这些测试只做逻辑回归，不能代替进服集成，也不能说明完整插件在 SCP:SL 里可用。官方插件的编译与发布仍在本机完成。
+
+### CI
+
+推送（含版本 tag）、Pull Request 和手动 `workflow_dispatch` 会触发 `.github/workflows/functional-tests.yml`：在 GitHub 托管的 `ubuntu-24.04` 上分别运行四套测试，并核对本仓库必需文档与 `SLDataAPI.csproj` 的版本标记。任一测试套件失败会使该检查失败，其余套件仍会跑完；控制台日志和作业摘要中有每套的通过 / 失败 / 跳过数量。Pull Request 优先检出 `refs/pull/<n>/merge`，若该引用已随合并消失则回退到 PR head。推送 `v<主.次.修订>[-preview|-patch][_代号]` 形式的 tag 时，还会核对 tag 与程序集版本、预发布标记是否一致。
+
+仓库的 Actions 策略只允许 DNTOF 拥有的 action，所以工作流用 git 检出、官方 `dotnet-install.sh` 安装 .NET 8，不调用其他组织的 action。可下载的 TRX 制品目前不可用，要等所有者允许官方的 artifact action 之后才能保留。官方插件 DLL 仍在本机签名与打包，CI 不构建、不上传 `SLDataAPI.dll`。
 
 WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 
@@ -250,6 +267,7 @@ WS：握手带 Bearer。见 [[WS-Control-Protocol]]。
 | 节日功能 | [[Holiday-Features]] |
 | 常见问题 | [[Q&A]] |
 | 安全 / 配置 / 构建 | [[Security-Model]] · [[Configuration]] · [[Building]] |
+| 危险区 / 日志空间 / 生态 | [[Danger-Zone]] · [[Log-Usage]] · [[Ecosystem]] |
 | 旧版接口对照 | [[Old-HTTP-API]] |
 
 ---

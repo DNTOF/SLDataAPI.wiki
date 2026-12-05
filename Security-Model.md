@@ -14,7 +14,7 @@
 
 非法值按 `optional` 处理并打警告。改完须重启服务器。
 
-- **证书**：首次启动在插件配置目录（`LabAPI/configs/<端口>/SLDataAPI/`）生成 RSA-2048 自签证书（`CN=SLDataAPI`，有效期 10 年），存为 `sld_tls.pfx`，随机密码存 `sld_tls.pwd`。这两个文件等同私钥，**不要外传、不要提交到仓库**。
+- **证书**：首次启动在插件配置目录（`LabAPI/configs/<端口>/SLDataAPI/`）生成 RSA-2048 自签证书（`CN=SLDataAPI`，SHA-256，有效期约 10 年），存为 `sld_tls.pfx`，随机密码存 `sld_tls.pwd`。这两个文件等同私钥，**不要外传、不要提交到仓库**。Windows 上文件权限暂未收紧，请自己限制配置目录的访问。
 - **协议**：服务端接受 TLS 1.2 / 1.3；游戏进程内的 Unity TLS 实际协商到 1.2。
 - **指纹固定**：自签证书没有 CA 可校验，客户端应固定证书指纹（DER 的 SHA-256，大写十六进制、冒号分隔）。指纹在启动横幅 `TLS: <mode>, SHA-256 <指纹>`、本地命令 `sldataapi cert show`、以及控制 WS / 语音 WS 的 `hello`（`tls`、`cert_fingerprint`）里都能看到。第一次连接请对照横幅或 `cert show` 人工确认，不要盲信 `hello` 里自报的指纹。
 - **轮换**：`sldataapi cert regen`（别名 `regenerate` / `rotate`）重新生成证书，新连接立即使用新证书；已固定旧指纹的客户端必须重新确认。操作写入 `control_log`（`console:sldataapi cert regen`）。
@@ -53,13 +53,46 @@
 ### 远程硬拒绝
 
 - `sldataapi` / `slda` 全子命令不能经 `/control/console/command` 或控制 WS 执行。
-- Key CLI（`create` / `revoke` / `list`）与证书命令（`cert show` / `cert regen`）在远程执行上下文一律拒绝；仅本地控制台。
+- Key CLI（`create` / `create-root` / `revoke` / `list`）、`factory-reset` 与证书命令（`cert show` / `cert regen`）在远程一律拒绝，只允许服务器本地控制台（`ServerConsoleSender`）。RemoteAdmin 同样拒绝。
+- 若另有权限插件收窄了 RemoteAdmin，仍建议同时拒绝 `sldataapi` / `slda` 的其它子命令。
 
-### 审计 ACL（duty）
+### root Key（每台服务器唯一）
 
-- duty 模板默认不授予 `/control/audit/list`。
-- 即便 override 打开，非 admin 也只能看到自己这条的请求体；其他 Key 的写操作 payload 显示 `[redacted]`。
-- 落盘会打码常见密钥字段 / Bearer 前缀。
+- 前缀 `sld_root_`，固定 id `root`，固定模板 `root`。只能在本地控制台执行 `sldataapi apikey create-root [note]`。再创建一次返回 `root_key_exists`。
+- **永久锁定**：不能 `revoke`、轮换、重建或修改，返回 `root_key_locked`。普通 `create` 也不能占用 `id=root`。
+- `apikey.config` 的 `templates` 不能重定义 `root`，这把 Key 上的 `endpoints_override` 会被忽略。`root` 固定放行全部常规控制面 ACL。危险区不走这套 ACL，见 [[Danger-Zone]]。
+- 加载 `apikey.config` 时如果有多于一条 `root` 记录，则 **fail-closed**：这些 `root` 记录全部不能鉴权，错误日志会提示执行 `sldataapi factory-reset`。
+- `apikey list` 列出全部 Key（含 `root`）的 id、template、created 和指纹前缀，不含明文。
+- `create` 与 `create-root` 的明文写进 `apikey_once_<id>.txt`（root 为 `apikey_once_root.txt`）。命令只回路径，不回显密钥，也不写日志。大约 5 分钟后删除。
+
+*English*: At most one `root` key per server (`id: root`, `template: root`, prefix `sld_root_`), created only with `sldataapi apikey create-root` on the local console. A second create fails with `root_key_exists`. The key is permanently locked (`root_key_locked` for revoke, rotate, edit, or a normal `create`). Permissions are fixed: every normal control ACL passes, and `templates` / `endpoints_override` are ignored. More than one `root` record on load fails closed and the log tells the operator to run `sldataapi factory-reset`.
+
+### 出厂重置（仅本地控制台）
+
+这是清掉或重建已经锁定的 `root` Key 的唯一办法，分两步：
+
+1. `sldataapi factory-reset` 列出将删除的文件和将保留的审计文件，并签发一个 120 秒有效的 6 位随机确认码。
+2. `sldataapi factory-reset confirm <code> ERASE` 才真正执行。确认码错误或过期则拒绝，不删任何文件。
+
+**会清掉**：配置与数据目录里的状态和配置，包括 `apikey.config`（含 `root`）、自签证书和口令 `sld_tls.pfx` / `sld_tls.pwd`、`reports.json`、`update_check_state.json`、`danger-upload-index.json`、插件暂存目录 `danger-plugin-staging/`、缓存，以及插件的 `config.yml`（重启后按默认值再生）。`danger-upload-index.json` 不在保留清单里，重置之后还没传完的 `.sldpart` 会变成孤儿，之后要用 `upload_abort` 或 `files/delete` 自己删。已经装在 LabAPI / EXILED 插件目录里的插件不会被碰到。
+
+**会留下**：控制审计、终端审计、危险区审计（含 `danger-audit*`，以及自定义的 `terminal_audit_log` / `danger_audit_log`）。语音录音和回放（`VoiceRecords`、`Replays`、`voice_round_*`、`replay_round_*`）是用户数据，原样保留。
+
+清完会调用 LabAPI `Server.Restart()`。没有对应的 HTTP / WS 端点。
+
+*English*: Factory reset is local-console only and two-step. The first command lists the exact delete and keep paths and issues a 6-character code valid for 120 seconds. The confirm command is `sldataapi factory-reset confirm <code> ERASE`; a wrong or expired code deletes nothing. It wipes SLDataAPI state and config (including the root key, generated TLS material, reports, the upload index, plugin staging and `config.yml`), keeps control, terminal and danger audit logs, keeps recordings and replays, then restarts the server. Installed plugins outside the staging directory are not touched. Unfinished `.sldpart` files become orphans because the upload index is deleted.
+
+### 审计可见范围
+
+- `control_log.json` 记录请求的远端 `ip`（HTTP 和 WS 都记）。
+- `POST /control/audit/list` 只返回常规控制审计，绝不包含危险区或终端审计。`data.scope` 为 `"self"` 或 `"all"`。
+- `duty` 默认没有 `/control/audit/list`。`duty` 和 `admin` 即使能调这个端点，也只能看到自己的条目（`actor` 等于自己的 key id，`scope: "self"`），响应里没有 `ip`。
+- 只有 `root` 能看全量（`scope: "all"`），并且带 `ip`。
+- 即便用 override 打开了更宽的读取，非 admin 也只能看到自己这条的请求体；其他 Key 的写操作 payload 显示 `[redacted]`。
+- 落盘会打码常见密钥字段和 Bearer 前缀。
+- `duty` 默认可以读 `/control/logs` 和 `/control/logs/status`，默认没有广播和管理聊天。`admin` 按端点目录授权；控制台、插件、文件、适配插件写操作默认关闭，要用 `endpoints_override` 单独放开。
+
+*English*: Control audit entries record the remote `ip`. `POST /control/audit/list` returns only control-audit entries and sets `data.scope`. `duty` and `admin` see only their own entries (`scope: "self"`) and the response omits `ip`. Only `root` sees every entry (`scope: "all"`) with `ip`. Danger and terminal audit entries are never included.
 
 ### 自动更新
 
@@ -97,7 +130,7 @@
 
 | 层 | 措施 |
 |----|------|
-| HTTP | Slowloris 总时限 15s；并发 64；头 16KB；体 64KB |
+| HTTP | Slowloris 总时限 15s；并发 64；头 16KB；体 64KB（危险区的整文件写入和插件分块上传另见 `danger_max_body_bytes`，[[Danger-Zone]]） |
 | 控制 WS | 分片组装 30s；空闲 90s；单消息 256KB；连接 8；单连接并发 call 4 |
 | 语音 WS | 连接 8；握手 10s；发送 Poll + 超时，避免主线程卡死 |
 

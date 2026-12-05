@@ -49,19 +49,23 @@ X-SLDataAPI-Key: <api_key>
 | `405` | 非 POST |
 | `413` | body > 64KB |
 | `426` | `tls_mode: required` 下的明文请求（`data.code = "tls_required"`），见下文「TLS」 |
-| `501` | 已知占位（`dummies`）；或当前游戏版本缺少功能所需类型（`feature_unavailable`） |
+| `501` | 当前游戏版本缺少功能所需类型（`feature_unavailable`） |
 
-响应体统一：`{ "success", "message", "data" }`。
+响应体统一：`{ "success", "message", "data" }`。插件生成的 JSON 根对象另有 `lang`；`role_code`、`error.code` 等稳定 code 不随语言变化，见 [[Configuration]]「多语言与稳定 code」。
 
 ### Key 生命周期
 
 ```text
 sldataapi apikey create <id> <duty|admin> [note]
+sldataapi apikey create-root [note]
 sldataapi apikey list
 sldataapi apikey revoke <id>
+sldataapi factory-reset
+sldataapi factory-reset confirm <code> ERASE
 ```
 
 - 仅**服务器本地控制台**可执行；经 `/control/console/command` 或控制 WS **一律拒绝**。
+- 唯一的 `root` Key、出厂重置，以及 `/control/audit/list` 的 `scope` / `ip` 规则，见 [[Security-Model]]。
 - 落盘只存 SHA-256 指纹；明文写入一次性文件（约 5 分钟自动删），命令输出**只回路径**。
 - 审计 `control_log` 的 `actor` 为 Key 的 **id**。
 - 模板 `duty` / `admin` 影响默认 ACL（duty 默认不可全量读审计 body）。模板在 `create` 时确定，duty Key 前缀 `sld_duty_`、admin 为 `sld_live_`；要换角色请新建 Key 再吊销旧的，详见 [[Configuration]]、[[Q&A]]。
@@ -157,8 +161,9 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | Broadcast | `/control/broadcast` · `/control/staffchat` | 已实现；admin 默认开，duty 默认关 |
 | Round | `/control/round` · `round/warhead` · `round/wave` | |
 | Map | `/control/map/facility` · `layout` · `export` · `seed` · `status` | `status` 只读 |
-| Other | `/control/cassie` · `/control/dummies` | `dummies` → **501** |
-| 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin） |
+| Other | `/control/cassie` · `/control/dummies` | `dummies` 见下文；同时最多 5 个 |
+| 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `logs/status` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin）。`logs/status` 见 [[Log-Usage]]。`audit/list` 的可见范围见 [[Security-Model]] |
+| 危险区 | `/control/danger/*` | 默认关，仅 `root` + 原生 TLS。见 [[Danger-Zone]] |
 | 内测 | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
 
 ### 默认 ACL 要点
@@ -238,9 +243,23 @@ curl -s -X POST "http://<host>:8081/control/staffchat" \
 | `message` | 必填，≤500 |
 | `is_silent` | 可选 bool |
 
+#### 假人 `/control/dummies`（admin）
+
+```http
+POST /control/dummies
+Authorization: Bearer <admin_key>
+Content-Type: application/json
+
+{"action":"spawn","nickname":"Bot","role":"ClassD"}
+```
+
+`action` 为 `spawn`、`list` 或 `remove`。同时最多 5 个。`remove` 的 `target` 是假人的 PlayerId、昵称，或 `all`。
+
 ---
 
 ## 自旧版（`control_token`）升级：路径对照
+
+升级前请备份 `config.yml` 与 `apikey.config`。控制端改为 API Key，路径改为下面的 RA 对齐分组。没有兼容别名。
 
 | 旧版 | 现行 |
 |-----|------------|

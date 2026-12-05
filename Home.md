@@ -21,11 +21,14 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 | [[HTTP-API]] | **现行** HTTP / 控制 API |
 | [[Q&A]] | **常见问题**：安装、API Key、TLS、传输模式、更新检查、反馈渠道 |
 | [[Beta-Features]] | **内测开关**（默认关闭）：适配插件写操作、FileRoot 分块读写 |
-| [[Holiday-Features]] | 节日版本新增字段、节日专属功能与自动回退 |
+| [[Danger-Zone]] | **危险区**（默认关闭）：全盘文件、远程终端、录音与回放读取、插件安装、回合回放读取 |
+| [[Log-Usage]] | 日志体积与危险区审计写失败告警 |
+| [[Holiday-Features]] | 节日相关字段、节日专属功能与自动回退 |
+| [[Ecosystem]] | 官方客户端与第三方集成 |
 | [[Old-HTTP-API]] | **历史** 旧版接口（`control_token` + 旧路径，仅对照） |
 | [[WS-Control-Protocol]] | 控制 WebSocket（call / 事件） |
 | [[Voice-Forwarding]] | 语音 WS（SPY） |
-| [[Voice-Recording]] | 分轨 WAV + 时间轴 |
+| [[Voice-Recording]] | 按玩家分轨、说话人索引与按需混音 |
 | [[Security-Model]] | TLS、鉴权、fail-closed、远程硬拒绝、文件沙箱、DoS |
 | [[Configuration]] | `config.yml` / `apikey.config` |
 | [[Building]] | 编译、路径、签名、发布 |

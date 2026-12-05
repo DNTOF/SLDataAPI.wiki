@@ -30,15 +30,27 @@
 
 ### Q：改了 `config.yml` 没生效？
 
-SLDataAPI 的端口、传输方式、TLS、各服务都在插件启用时建立，**改任何键都要重启服务器**；`reload configs` 和 `/control/plugins` 的 `reload` 都不会重建它们。另外键名写错会被静默忽略，值格式错误可能让整份配置回退默认（看启动日志里的 YamlDotNet 行号）。见 [[Configuration]]「常见坑」。
+一部分键执行 `labapi reload configs` 就会生效：危险区开关和上限、`terminal_*`、`beta_adapted_plugin_actions`、`language`、`developer_mode`、日志降噪。端口与 TLS、传输模式、语音、回放录制、WebDAV、举报和控制日志的存放、危险区审计文件路径与条数上限、自动更新，仍然要重启。`/control/plugins` 的 `reload` 不会重建已经监听的端口。键名写错会被静默忽略，值格式错误可能让整份配置回退默认（看启动日志里的 YamlDotNet 行号）。清单见 [[Configuration]] 开头。
 
 ### Q：`/get_sl_data` 一直 401，或者数据口根本没开？
 
 `verify_token` 是出厂值 `your_secret_token`、空、或强度不够（长度 ≥8，且同时含大写 / 小写 / 数字 / 特殊符号）时，插件会 **fail-closed** 关闭数据口。换成强随机值（建议 ASCII 双引号包裹，别用弯引号）后重启。请求用 `Authorization: Bearer <verify_token>`。
 
+### Q：升级前要备份什么？
+
+备份 `config.yml` 和 `apikey.config`。从 `control_token` 改到 API Key 时，控制端换 API Key，路径改成 RA 对齐分组。对照表见 [[HTTP-API]]「自旧版升级」。
+
+### Q：接口文字怎么换成英文？
+
+`config.yml` 里设 `language: "en"`，然后 `labapi reload configs`（这项会马上生效）。只影响插件自己生成的文字，稳定 code 不变。见 [[Configuration]]「多语言与稳定 code」。
+
 ---
 
 ## API Key 与权限
+
+### Q：`root` Key 怎么建？能吊销吗？
+
+只能在服务器本地控制台执行 `sldataapi apikey create-root [note]`。每台服务器一把，永久锁定，不能 `revoke`。要清掉它只能做出厂重置。步骤见 [[Security-Model]]。
 
 ### Q：创建了 duty Key，想改成 admin，改 `apikey.config` 里的 `template` 不起作用？
 
@@ -185,6 +197,14 @@ HTTP 与语音端口监听在**所有网卡**上。明文端口不要直接暴�
 不会。更新检查只看 GitHub 的 Latest 正式版，跳过 Pre-release / draft 以及 tag 名含 `preview` / `beta` / `rc` 等标识的版本。
 
 **仅预发布**：预发布构建在同版本号的正式版发布后也会提示更新，方便从预发布回到正式版。
+
+---
+
+## 危险区
+
+### Q：危险区是默认打开的吗？
+
+不是。全盘文件、远程终端、录音与回放读取、插件安装，以及语音转发、录音上传、游戏内举报，默认都是关的。危险区还要求唯一的 `root` Key 和 SLDataAPI 原生 TLS。见 [[Danger-Zone]]。
 
 ---
 

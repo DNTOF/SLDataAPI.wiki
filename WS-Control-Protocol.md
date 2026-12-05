@@ -110,6 +110,8 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 | scp_terminated | 玩家块、`role`、`announcement`（CASSIE 播报词） |
 | warhead_started | `automatic`、触发者玩家块（控制面 / 控制台触发时为 `Dedicated Server`） |
 | warhead_stopped / warhead_detonated | 触发者玩家块 |
+| logs.size_warning | 日志空间告警。推给有权读取 `/control/logs/status` 的会话，见 [[Log-Usage]] |
+| server.restart_scheduled | `reason`、`in_seconds`、`by_key_id`。见 [[Danger-Zone]]「插件上传、检查与安装」 |
 
 不推送移动、开火、语音等高频事件。
 

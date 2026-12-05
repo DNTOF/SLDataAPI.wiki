@@ -37,9 +37,9 @@ dotnet build -c Release \
 ## 部署
 
 1. `SLDataAPI.dll` → `%AppData%/SCP Secret Laboratory/LabAPI/plugins/global/`
-2. 依赖 → `LabAPI/dependencies/global/`：`0Harmony.dll`（2.3.x）与 `Newtonsoft.Json.dll`（13.0.x），游戏本身不自带  
-   - Harmony：https://github.com/pardeike/Harmony/releases（选 **net472**）  
-   - Newtonsoft.Json：https://www.nuget.org/packages/Newtonsoft.Json（13.0.x）  
+2. 依赖 → `LabAPI/dependencies/global/`：`0Harmony.dll` 与 `Newtonsoft.Json.dll`，游戏本身不自带  
+   - `0Harmony.dll`：2.3.x，建议与 LabAPI 自带的一致。[Harmony Releases](https://github.com/pardeike/Harmony/releases) 选 **net472**。缺了会加载失败，或事件补丁不生效。  
+   - `Newtonsoft.Json.dll`：13.0.x，程序集版本 13.0.0.0。[NuGet](https://www.nuget.org/packages/Newtonsoft.Json)。缺了会加载失败，或启动即崩。  
    - 或从完整安装 LabAPI 的服务器 `dependencies/global/` 复制
 3. 重启游戏服务器；配置见 [[Configuration]]
 
