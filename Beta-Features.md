@@ -1,4 +1,6 @@
-# 内测功能（默认关闭）
+# 内测功能（已转正）
+
+> **已转正：** 本页的三项功能（适配插件写操作、FileRoot 分块读写、回合回放）已在 2.6.4 转正，不再是内测。配置键去掉了 `beta_` 前缀（`adapted_plugin_actions`、`file_root_ws`、`round_replay`、`replay_max_rounds`、`replay_max_frame_bytes`），**默认全部开启**，且不再兼容旧的 `beta_*` 键。新手请直接看 [[Quick-Start-Guide]]；下文保留为旧版行为说明，涉及 `beta_` 键名与「默认关闭」的描述请以此提示为准。
 
 本页功能已包含在稳定版（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）中，但仍属内测：两项开关默认**全部关闭**，不开时这些端点不存在。
 

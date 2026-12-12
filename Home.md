@@ -9,6 +9,8 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 
 本 Wiki 描述 `main` 上的当前稳定版；只在预发布通道提供的功能会单独标注（目前没有）。具体版本号与每版改动见 [更新日志](https://github.com/DNTOF/SLDataAPI/blob/main/CHANGELOG.md)。
 
+**第一次用？请先看 [[Quick-Start-Guide]]（新手入门指南）**：从安装到用上全部功能，一步一步带你做。
+
 常见问题先看 [[Q&A]]。
 
 升级后若遇到边角问题，请带版本号与复现步骤 [开 Issue](https://github.com/DNTOF/SLDataAPI/issues)。
@@ -17,10 +19,11 @@ LabAPI 插件：**HTTP 数据查询** · **远程控制** · **语音转发/录�
 
 | 页面 | 内容 |
 |------|------|
+| [[Quick-Start-Guide]] | **新手入门指南**：从零安装、5 分钟配置、开启全部功能、安全与急救命令、FAQ |
 | [[Architecture]] | 模块、线程模型、数据流 |
 | [[HTTP-API]] | **现行** HTTP / 控制 API |
 | [[Q&A]] | **常见问题**：安装、API Key、TLS、传输模式、更新检查、反馈渠道 |
-| [[Beta-Features]] | **内测开关**（默认关闭）：适配插件写操作、FileRoot 分块读写 |
+| [[Beta-Features]] | 旧内测功能页：适配插件写操作、FileRoot 分块读写、回合回放现已转正，默认开启（配置键已去掉 `beta_` 前缀） |
 | [[Danger-Zone]] | **危险区**（默认关闭）：全盘文件、远程终端、录音与回放读取、插件安装、回合回放读取 |
 | [[Log-Usage]] | 日志体积与危险区审计写失败告警 |
 | [[Holiday-Features]] | 节日相关字段、节日专属功能与自动回退 |
