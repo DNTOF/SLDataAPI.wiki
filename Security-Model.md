@@ -1,6 +1,6 @@
 # 安全模型
 
-对齐 `main` 上的当前稳定版。责任边界见仓库 `SECURITY.md`。
+对齐 `main` 上的当前源码（含 2.6.5-preview2）。责任边界见仓库 `SECURITY.md`。危险区、受限文件端点由 DangerZone 模块处理；模块未加载时返回 `503 module_not_loaded`。
 
 ## 传输（TLS）
 
@@ -139,7 +139,7 @@
 ## 文件端点（若启用 `file_root`）
 
 1. 路径限定在 `file_root` 内（防 `..`）；拒绝含 `:` 的路径（NTFS 备用数据流）
-2. **拒绝经过符号链接 / 目录联接（junction）的路径**（不受任何开关影响）：从 `file_root` 下一级起逐级检查已存在的路径分量，任何一级是重解析点（reparse point，含悬空链接）即拒绝，错误信息 `路径经过符号链接或目录联接（junction），已拒绝（防止越出 FileRoot）`。防止在 `file_root` 里放一个指向外部的链接来绕过第 1 条。对**全部**文件端点生效：`files/list|read|write` 以及内测的 `files/stat|read_chunk|write_chunk`。`file_root` 本身是链接不受影响（只检查其下的分量）
+2. **拒绝经过符号链接 / 目录联接（junction）的路径**（不受任何开关影响）：从 `file_root` 下一级起逐级检查已存在的路径分量，任何一级是重解析点（reparse point，含悬空链接）即拒绝，错误信息 `路径经过符号链接或目录联接（junction），已拒绝（防止越出 FileRoot）`。防止在 `file_root` 里放一个指向外部的链接来绕过第 1 条。对**全部**文件端点生效：`files/list|read|write` 以及 `files/stat|read_chunk|write_chunk`。这些端点由 DangerZone 模块处理。`file_root` 本身是链接不受影响（只检查其下的分量）
 3. Windows 系统目录禁读写
 4. 扩展名白名单（yml/yaml/txt/json/cfg/ini/conf/config/xml/properties）
 5. 禁止游戏数据目录与插件自身配置目录
@@ -147,9 +147,9 @@
 
 > 升级注意：如果你有意在 `file_root` 里放了链接 / junction，升级后经过它的路径会被拒绝；请把 `file_root` 直接指向真实目录。
 
-## 适配插件动作（内测）
+## 适配插件动作
 
-- `beta_adapted_plugin_actions` 默认关；打开后 `/control/adapted/` 仍**默认拒绝**（含 admin / `all_control_true`），须按 Key 显式授权。
+- `adapted_plugin_actions` 默认 **开**；打开后 `/control/adapted/` 仍**默认拒绝**（含 admin / `all_control_true`），须按 Key 显式授权。
 - 每次调用都按写操作写入审计；插件拿到调用方 Key 的 `id`（`Actor`）与传输方式，可做二次授权。
 - 插件处理器运行在主线程、超时 3s；请求 / 返回体各 ≤64KB。插件代码与 SLDataAPI 同进程同权限——**只装可信插件**。
 

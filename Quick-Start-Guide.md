@@ -2,9 +2,9 @@
 
 写给第一次接触 SLDataAPI 的服主：**不用懂编程**，照着一步步做，大约 15 分钟就能把它跑起来，并用上它的全部主要功能。
 
-> 本页以[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) 里的稳定版为准，描述的是各项功能本身的用途和开关方法。
+> 先按游戏版本选包：**SCP:SL 14.x** 继续用正式版 [2.6.4 Profundis](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.4_Profundis)（[Latest](https://github.com/DNTOF/SLDataAPI/releases/latest)）。**SCP:SL 15.0** 用预发布 [v2.6.5-preview2_MEGAPATCH](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.5-preview2_MEGAPATCH)。自动更新不会把预发布推给生产服。
 >
-> 看不懂某个词？先别慌：凡是需要你亲手输入的**设置名**或**命令**，旁边都会用大白话说明它是干什么的。想了解技术细节，再去看文末的「进阶阅读」。
+> 15.0 预发布把功能拆成核心 `SLDataAPI.dll`、`modules/` 里的模块 DLL，以及伴随插件。看不懂某个词？先别慌：凡是需要你亲手输入的**设置名**或**命令**，旁边都会用大白话说明它是干什么的。想了解技术细节，再去看文末的「进阶阅读」。
 
 ## 先认识一下：SLDataAPI 是什么？
 
@@ -62,31 +62,40 @@
 
 | 子文件夹 | 放什么 |
 |----------|--------|
-| `plugins/global/` | 插件本体（所有端口的服务器都会加载）。只想给某一个端口的服务器用，就放到 `plugins/<端口号>/` |
+| `plugins/global/` | 核心插件 `SLDataAPI.dll`（所有端口的服务器都会加载）。只想给某一个端口的服务器用，就放到 `plugins/<端口号>/` |
+| `plugins/global/modules/` | 15.0 预发布的模块 DLL（`SLDataAPI.Module.*.dll`）。也可以直接放在插件目录里 |
 | `dependencies/global/` | 插件运行需要的"零件"（依赖文件） |
-| `configs/<端口号 或 global>/SLDataAPI/` | 插件第一次启动后**自动生成**的配置文件夹，里面有 `config.yml` |
+| `configs/<端口号 或 global>/SLDataAPI/` | 插件第一次启动后**自动生成**的配置文件夹，里面有 `config.yml`。安装器也会在这里写入初始配置 |
 
 ### 1.2 下载并放好文件
 
-需要 3 个文件：
+**14.x：** 继续按正式版 2.6.4 的方式，把 `SLDataAPI.dll` 放到 `plugins/global/`，依赖放到 `dependencies/global/`。不要把 15.0 预发布装到 14.x 生产服。
+
+**15.0 推荐：离线安装器。** 从 [v2.6.5-preview2_MEGAPATCH](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.5-preview2_MEGAPATCH) 下载 `SLDataAPI-Setup-Offline`（Linux）或 `SLDataAPI-Setup-Offline.exe`（Windows）。安装器自包含，会写入核心、你勾选的模块、伴随插件和依赖。步骤见 [[Offline-Installer]]。
+
+**15.0 手动安装**需要这些文件：
 
 | 文件 | 从哪里下载 | 放到哪里 | 缺了会怎样 |
 |------|------------|----------|------------|
-| `SLDataAPI.dll`（插件本体） | [最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) 页面的附件 | `plugins/global/` | 没有插件 |
-| `0Harmony.dll`（让插件能"挂接"游戏事件的零件） | [Harmony Releases](https://github.com/pardeike/Harmony/releases)，下载时选 **net472** 版本；如果这台机器上已经有别的插件带了同名文件，直接复制那一份也行 | `dependencies/global/` | 插件加载失败，或统计功能不工作 |
-| `Newtonsoft.Json.dll`（读写数据格式的零件） | [NuGet](https://www.nuget.org/packages/Newtonsoft.Json)（13.0.x 版本） | `dependencies/global/` | 插件加载失败，或一启动就崩 |
+| `SLDataAPI.dll`（核心） | 该预发布附件。自动更新只替换这一份 | `plugins/global/` | 没有插件 |
+| `SLDataAPI.Module.*.dll`（7 个模块，按需） | 离线安装器会带上；手动部署时从自行构建产物取 | 插件目录或 `modules/` | 对应功能返回 `503 module_not_loaded` |
+| `EchoExpress.dll` / `HitINF.dll`（伴随插件，按需） | 离线安装器可选安装 | 插件目录 | 语音或命中统计不可用 |
+| `0Harmony.dll` | [Harmony Releases](https://github.com/pardeike/Harmony/releases)，选 **net472** | `dependencies/global/` | 插件加载失败，或事件补丁不生效 |
+| `Newtonsoft.Json.dll` | [NuGet](https://www.nuget.org/packages/Newtonsoft.Json)（13.0.x） | `dependencies/global/` | 插件加载失败，或一启动就崩 |
 
-> 一定要下载**正式版**（Latest），别下测试版（Pre-release）放到正式服上。
-
-放好之后，你的文件夹大致是这样：
+放好之后，15.0 的文件夹大致是这样：
 
 ```text
 LabAPI/
 ├─ plugins/global/SLDataAPI.dll
+├─ plugins/global/modules/
+│  └─ SLDataAPI.Module.*.dll
 └─ dependencies/global/
    ├─ 0Harmony.dll
    └─ Newtonsoft.Json.dll
 ```
+
+改配置可以用 `Setting` / `Setting.exe`，见 [[Setting-Config-Assistant]]。15.0 预发布的 Setting 请从该 Pre-release 页面下载；插件自动拉取走的是 GitHub Latest。
 
 ### 1.3 启动服务器，看懂启动提示框
 
@@ -99,7 +108,7 @@ LabAPI/
 | 提示框里的内容 | 意思 |
 |----------------|------|
 | `控制关闭, TLS optional (自签证书), API Key 0把` | 远程控制还没打开（默认就是关的，只读数据口仍可用）；加密为"自动兼容"，自带自签证书；还没创建任何控制用的密钥（正常，后面再建）。打开控制后，这一行开头会变成端口和控制方式，例如 `8081/http` |
-| `语音 关, 录音 关, 回放 开/5局, zh-CN` | 语音转发默认关；录音默认关；走位回放已开，保留 5 局；提示语言简体中文 |
+| `语音 关, 录音 关, 回放 …, zh-CN` | 语音与录音由 EchoExpress 提供，默认关。走位回放需要 Replay 模块；`Config` 默认开，安装器初始配置写成关。提示语言简体中文 |
 | `危险区 关` | 危险区功能默认关闭，这是**正常且安全**的 |
 | `扩展功能: adapted_actions, file_root_ws(空), round_replay` | 插件动作控制、文件根目录 WebSocket、回合移动回放这几项扩展功能已开启。`(空)` 的意思见第四节 FAQ「`file_root_ws(空)`」 |
 | `数据口已关闭`（如果出现在第一行末尾） | 说明 `verify_token` 还是出厂值或太弱，下一步就去改 |
@@ -178,24 +187,20 @@ curl -H "Authorization: Bearer <你的verify_token>" http://<服务器IP>:8081/g
 | 功能 | 默认状态 | 要不要你动手 |
 |------|----------|--------------|
 | 查看服务器数据（`/get_sl_data`） | 开（需改好 `verify_token`） | 改口令即可 |
-| **11 区身体部位命中统计** | **开** | 不用 |
+| **11 区身体部位命中统计** | 需要 HitINF | 未安装时 `/get_hitbox_stats` 返回 503 |
 | **插件动作控制** | **开** | 用时给指定插件放行 |
-| **文件根目录 WebSocket** | **开** | 要填好 `file_root` 文件夹路径才真正可用 |
-| **回合移动回放** | **开**（保留 5 局） | 想读取回放要开危险区 |
+| **文件根目录 WebSocket** | **开** | 需要 DangerZone 模块，并填好 `file_root` |
+| **回合移动回放** | `Config` 默认开；安装器初始配置为关 | 需要 Replay 模块；读取回放要开危险区 |
 | 远程控制（`control_enabled`） | **关** | 要用就手动打开并创建密钥 |
-| 语音转发 / 按玩家分轨录音 | **关** | 手动打开 |
-| 危险区（远程终端、全盘文件、远程装插件等） | **关** | 进阶用户再开 |
+| 语音转发 / 按玩家分轨录音 | **关** | 先安装 EchoExpress，再打开 |
+| 危险区（远程终端、全盘文件、远程装插件等） | **关** | 需要 DangerZone 模块；进阶用户再开 |
 | 自动封禁乱猜密码的 IP、系统级目录加锁 | **开** | 不用，自动生效 |
 
 ### 3.2 11 区身体部位命中统计
 
 **它是干什么的：** 自动统计每一局里，大家的枪打中了身体的哪个部位，次数和伤害各是多少。分成 **11 个区**：头、胸、腹、左大臂、右大臂、左小臂、右小臂、左大腿、右大腿、左小腿、右小腿。可以看全服总数、按武器分、按玩家分（打出的 / 受到的）。
 
-**怎么开启：** 已经默认开了。想关掉就在 `config.yml` 里写：
-
-```yaml
-hitbox_stats_enabled: false   # 命中统计总开关，默认 true（开启），热重载生效
-```
+**怎么开启：** 15.0 预发布需要先安装伴随插件 **HitINF**。未安装时 `GET /get_hitbox_stats` 返回 `503 module_not_loaded`。HitINF 装好后默认开启统计。`config.yml` 里的 `hitbox_stats_enabled` 仍保留为兼容字段。
 
 **怎么看：** 它是一个"只读"查询入口，和 `/get_sl_data` 用**同一个口令**（`verify_token`）：
 
@@ -247,7 +252,7 @@ keys:
 
 **它是干什么的：** 你指定一个文件夹作为"文件根目录"（工作目录），远程控制台就可以**分段**查看、读取、写入里面的文件，文件稍大也不会因为一次传不完而失败。所有操作都被限制在这个文件夹里，**不能跳出去**（比如不能借 `..` 溜到系统目录，快捷方式 / 链接形式的目录也一律拒绝）。
 
-**怎么开启：** 功能开关默认已开启，但还需要你填好工作目录：
+**怎么开启：** 需要已安装 DangerZone 模块。功能开关默认已开启，但还需要你填好工作目录：
 
 | 设置名 | 默认 | 大白话说明 |
 |--------|------|------------|
@@ -270,11 +275,11 @@ file_root: "D:\\SCPSL\\远程文件夹"        # Windows
 
 **它是干什么的：** 每一局自动记录所有玩家的位置、朝向、所在房间和身份变化（每 0.2 秒记一次），局后打包保存，事后能像"上帝视角"一样复盘。
 
-**怎么开启：** 默认已开启。相关设置：
+**怎么开启：** 需要已安装 Replay 模块。`Config` 默认开启录制；离线安装器写出的初始配置把 `round_replay` 设为 `false`。相关设置：
 
 | 设置名 | 默认 | 大白话说明 |
 |--------|------|------------|
-| `round_replay` | `true` | 录制开关 |
+| `round_replay` | `true`（安装器初始配置为 `false`） | 录制开关 |
 | `replay_max_rounds` | `5` | **最多保留最近几局**。超过就自动删最旧的。可填 1 到 50 |
 | `replay_max_frame_bytes` | `33554432` | 单局记录的大小上限，默认约 32 MiB。一般不用动 |
 
@@ -286,7 +291,7 @@ file_root: "D:\\SCPSL\\远程文件夹"        # Windows
 
 **它是干什么的：** 录下一整局的语音，而且是**每个说话的玩家一条独立音轨**，不是混成一团。事后可以**只听某几个人**，或者**把某个人屏蔽掉**，由服务器实时混音输出。
 
-**怎么开启：** 语音和录音都默认关闭，改完要**重启**：
+**怎么开启：** 先安装伴随插件 **EchoExpress**。语音和录音都默认关闭，改完要**重启**：
 
 ```yaml
 voice_enabled: true          # 语音转发总开关（录音依赖它），默认 false
@@ -322,7 +327,7 @@ voice_record_max_rounds: 10  # 最多保留最近几局录音，默认 10
 
 **不需要这些功能？就保持关闭，什么都不用做，这是最安全的状态。**
 
-**怎么开启（确实要用时）：**
+**怎么开启（确实要用时）：** 先确认已安装 DangerZone 模块（读取回放还需要 Replay）。
 
 **① 在服务器本地控制台创建唯一的 `root` Key：**
 
@@ -423,10 +428,11 @@ auth_ban_threshold: 40   # 5 分钟内允许失败的次数，默认 40；填 0 
 
 按顺序检查：
 
-1. `SLDataAPI.dll` 是不是放在 `plugins/global/`（或对应端口文件夹）？
-2. `0Harmony.dll`（选 net472 版本）和 `Newtonsoft.Json.dll` 是不是放在 `dependencies/global/`？游戏本身不带这两个。
-3. 游戏和 LabAPI 是否都是最新？版本太旧时插件会拒绝加载，日志里有"版本不匹配"提示。
-4. 重启后，启动日志里应出现 `SLDataAPI v… enabled.` 字样和那个 70 列提示框。
+1. 核心 `SLDataAPI.dll` 是不是放在 `plugins/global/`（或对应端口文件夹）？
+2. 15.0 预发布还要确认需要的 `SLDataAPI.Module.*.dll` 在插件目录或 `modules/`。缺模块时核心仍能启动，对应功能会返回 503。
+3. `0Harmony.dll`（选 net472 版本）和 `Newtonsoft.Json.dll` 是不是放在 `dependencies/global/`？游戏本身不带这两个。
+4. 游戏和 LabAPI 是否匹配当前插件？14.x 用 2.6.4；15.0 用 2.6.5-preview2。版本太旧时插件会拒绝加载，日志里有"版本不匹配"提示。
+5. 重启后，启动日志里应出现 `SLDataAPI v… enabled.` 字样和那个 70 列提示框。
 
 ### Q：连不上端口 / 访问超时
 
@@ -452,7 +458,7 @@ auth_ban_threshold: 40   # 5 分钟内允许失败的次数，默认 40；填 0 
 
 ### Q：升级插件会不会自动更新？
 
-默认会。`auto_update_check: true`（定期检查有没有新正式版）和 `auto_update_install: true`（检查到就自动下载新版 DLL，**重启后生效**）。如果你想手动控制升级，把 `auto_update_install` 设成 `false`（改动需要重启）。自动更新只会安装验签通过的正式版，不会装测试版。
+默认会检查。`auto_update_check: true`（定期检查有没有新正式版）和 `auto_update_install: true`（检查到就自动下载新版核心 DLL，**重启后生效**）。自动更新只替换 `SLDataAPI.dll`，不会更新模块或伴随插件，也不会安装预发布。如果你想手动控制升级，把 `auto_update_install` 设成 `false`（改动需要重启）。
 
 ### Q：手动升级前该备份什么？
 
@@ -469,6 +475,9 @@ auth_ban_threshold: 40   # 5 分钟内允许失败的次数，默认 40；填 0 
 | 想了解 | 去哪看 |
 |--------|--------|
 | 每个设置项的完整清单 | [[Configuration]] |
+| 离线安装器 | [[Offline-Installer]] |
+| Setting 配置助手 | [[Setting-Config-Assistant]] |
+| 模块拆分与升级 | [[Module-Split-and-Upgrade]] |
 | 常见问题合集 | [[Q&A]] |
 | 加密、鉴权、文件沙箱的原理 | [[Security-Model]] |
 | 危险区的全部功能与接口 | [[Danger-Zone]] |

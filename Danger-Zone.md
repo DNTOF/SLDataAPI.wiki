@@ -1,6 +1,6 @@
 # 危险区
 
-高危能力，**默认全部关闭**。打开之后，持有这台服务器唯一的 `root` API Key、并且经 **SLDataAPI 原生 TLS** 直连的调用方，可以做无沙箱的全盘文件操作、合并审计的检索与导出，以及以游戏服务器进程当前操作系统权限运行的远程终端。反向代理终止 TLS 的头部（`X-Forwarded-Proto`、`Forwarded` 等）一律不认。
+高危能力，**默认全部关闭**。危险区门控由仓内模块 **DangerZone**（`SLDataAPI.Module.DangerZone.dll`）评估；`/control/danger/replays/*` 由 **Replay** 模块处理，其余危险区端点由 DangerZone 处理。对应模块未加载时返回 `503 module_not_loaded`。打开之后，持有这台服务器唯一的 `root` API Key、并且经 **SLDataAPI 原生 TLS** 直连的调用方，可以做无沙箱的全盘文件操作、合并审计的检索与导出，以及以游戏服务器进程当前操作系统权限运行的远程终端。反向代理终止 TLS 的头部（`X-Forwarded-Proto`、`Forwarded` 等）一律不认。
 
 终端不在 `/control/terminal/*`，也没有 `terminal_enabled`。终端只在 `/control/danger/terminal/*`，还要再开 `danger_terminal_enabled`。文件同理，要开 `danger_files_enabled`。
 
@@ -46,7 +46,7 @@
 
 下面两个端点任意有效 API Key 都能调。它们绕过 ACL 和危险区门控，只保留 401，不写审计。HTTP 和 `/ws/control` 的 `call` 都可以。
 
-- `POST /control/danger/status` → `data`：`enabled`、`files_enabled`、`terminal_enabled`、`recordings_enabled`、`plugins_enabled`、`replays_enabled`、`replay_recording_enabled`、`native_tls`、`root_key_exists`、`caller_is_root`，以及 `limits`：`whole_file_bytes`、`chunk_bytes`、`body_bytes`、`recording_chunk_bytes`、`plugin_max_bytes`、`replay_chunk_bytes`、`replay_max_frame_bytes`、`replay_max_frames`。总开关关闭时仍然返回 200。各子开关字段已经和总开关合并。`replay_recording_enabled` 反映 `beta_round_replay`。`native_tls` 表示**这一条连接**是不是原生 TLS。
+- `POST /control/danger/status` → `data`：`enabled`、`files_enabled`、`terminal_enabled`、`recordings_enabled`、`plugins_enabled`、`replays_enabled`、`replay_recording_enabled`、`native_tls`、`root_key_exists`、`caller_is_root`，以及 `limits`：`whole_file_bytes`、`chunk_bytes`、`body_bytes`、`recording_chunk_bytes`、`plugin_max_bytes`、`replay_chunk_bytes`、`replay_max_frame_bytes`、`replay_max_frames`。总开关关闭时仍然返回 200。各子开关字段已经和总开关合并。`replay_recording_enabled` 反映 `round_replay`。`native_tls` 表示**这一条连接**是不是原生 TLS。
 - `POST /control/whoami` → `data`：`key_id`、`role`（`root` / `admin` / `duty`）。
 
 ---
@@ -175,11 +175,11 @@
 
 ---
 
-## 回合移动回放（内测）
+## 回合移动回放
 
-录制和读取是分开的。
+录制和读取是分开的。录制需要 **Replay** 模块；读取还要 **DangerZone** 已加载，否则门控返回 `503 module_not_loaded`。
 
-- **录制**只看 `beta_round_replay: true`，和语音录音无关。保留局数 `beta_replay_max_rounds` 默认 5，钳制 `1..50`（`≤0` 取 5）。单局未压缩 `frames.jsonl` 上限 `beta_replay_max_frame_bytes` 默认 32 MiB，钳制 1 MiB..512 MiB（`≤0` 取 32 MiB）。这两项改完要重启，见 [[Configuration]]。
+- **录制**只看 `round_replay`，和语音录音无关。`Config` 默认 `true`；离线安装器写出的初始配置为 `false`。保留局数 `replay_max_rounds` 默认 5，钳制 `1..50`（`≤0` 取 5）。单局未压缩 `frames.jsonl` 上限 `replay_max_frame_bytes` 默认 32 MiB，钳制 1 MiB..512 MiB（`≤0` 取 32 MiB）。这三项改完要重启，见 [[Configuration]]。
 - **读取**只给唯一 `root` Key，并且要原生 TLS、`danger_zone_enabled: true`、`danger_replays_enabled: true`。访问都写入 `danger-audit.log`。
 
 每局在主线程上按 200 ms 做轻量采样，后台线程写 `<base>.frames.jsonl.sldtmp`。每 5000 ms 打一帧全员关键帧；位移达到 0.05 m、朝向达到 5°、或房间变化时打增量帧。角色、阵营、存活、加入会立刻打一帧单人关键帧。离场写 `event: "leave"`。回合结束、服务器重启或功能停用时，后台把 `map.json` 和 `frames.jsonl` 打成 `<base>.sldreplay.zip`（先写 `.sldreplay.zip.sldtmp`，再原子改名），放在和 `VoiceRecords` 同级的 `Replays/`。
@@ -190,12 +190,12 @@
 
 | 端点 | 请求 | 行为 |
 |------|------|------|
-| `POST /control/danger/replays/list` | `limit` 可选，1..200，默认 50 | `dir_configured`、`recording_enabled`、`count`、`items`（新的在前）。已定稿含 `duration_ms`、`size_bytes`、`sha256`、`frame_count`、`player_count`、`truncated`、`beta: true`。进行中只有 `id`、`round_number`、`started_at`、`finalized: false`、`size_bytes` |
+| `POST /control/danger/replays/list` | `limit` 可选，1..200，默认 50 | `dir_configured`、`recording_enabled`、`count`、`items`（新的在前）。已定稿含 `duration_ms`、`size_bytes`、`sha256`、`frame_count`、`player_count`、`truncated`。进行中只有 `id`、`round_number`、`started_at`、`finalized: false`、`size_bytes` |
 | `POST /control/danger/replays/frames` | `id`，可选 `from_ms`（默认 0）、`to_ms`、`max_frames`（默认 5000，上限 20000） | 流式读 zip 里的 `frames.jsonl`，返回 `id`、`header`、`from_ms`、`to_ms`、`frames`、`next_from_ms`、`truncated_window`。`from_ms > 0` 时先线性扫出种子关键帧 |
 | `POST /control/danger/replays/map` | `id` | 返回包内 `map.json`：`coord_space: "unity_world_xz"`、`units: "meters"`、`seed`、`players`、`layout`、`rooms` |
 | `POST /control/danger/replays/read_chunk` | `id`，`file` 为 `zip` / `map` / `frames`，可选 `offset`、`length` | 信封和录音分块相同，上限用 `danger_recording_chunk_bytes`。`map` / `frames` 流式解压并跳过前 `offset` 个字节 |
 | `GET` / `HEAD /control/danger/replays/stream` | 查询串 `id`、`file=zip\|map\|frames`。API Key 只从头里读 | 忽略 `control_transport`（`POST` 或 WS `call` 打到这个流地址返回 `405`）。支持单范围 `206`（`zip` 可以 seek，`map` / `frames` 流式跳过）。带 `Cache-Control: no-store` 和 `X-Content-Type-Options: nosniff`。审计上，和录音流一样，只有没有 `Range` 或从 0 开始才记一条 |
 
-*English*: Recording follows `beta_round_replay` and does not require voice recording. Reading requires `root`, native TLS, the master switch and `danger_replays_enabled`. Archives are `<id>.sldreplay.zip` (`map.json` + `frames.jsonl`) under `Replays/`, next to `VoiceRecords`. There is no WS finalize event. Factory reset leaves replays in place.
+*English*: Recording follows `round_replay` and does not require voice recording. The Replay module records; reading also requires DangerZone to be loaded. Reading requires `root`, native TLS, the master switch and `danger_replays_enabled`. Archives are `<id>.sldreplay.zip` (`map.json` + `frames.jsonl`) under `Replays/`, next to `VoiceRecords`. There is no WS finalize event. Factory reset leaves replays in place.
 
 协议和示例见 [`docs/danger-recordings-replay-plugins.md`](https://github.com/DNTOF/SLDataAPI/blob/main/docs/danger-recordings-replay-plugins.md)。

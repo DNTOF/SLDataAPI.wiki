@@ -1,6 +1,6 @@
 # 常见问题（Q&A）
 
-对齐 `main` 上的当前稳定版。标注「仅预发布」的条目只适用于预发布通道。没找到答案请看文末「反馈」。
+对齐 `main` 上的当前源码（含 2.6.5-preview2）。标注「仅预发布」的条目只适用于预发布通道。没找到答案请看文末「反馈」。
 
 ---
 
@@ -10,27 +10,37 @@
 
 | 你的服务器 | 建议 |
 |------|------|
-| 正式版游戏，生产服 | **稳定版**：[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest) |
-| 测试服，想提前试新功能 | 有预发布（Pre-release）时可试，见 [全部 Release](https://github.com/DNTOF/SLDataAPI/releases) |
+| SCP:SL **14.x** 生产服 | 继续用正式版 **[2.6.4 Profundis](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.4_Profundis)**（[Latest](https://github.com/DNTOF/SLDataAPI/releases/latest)） |
+| SCP:SL **15.0** | 用预发布 **[v2.6.5-preview2_MEGAPATCH](https://github.com/DNTOF/SLDataAPI/releases/tag/v2.6.5-preview2_MEGAPATCH)**。自动更新不会把预发布推给生产服 |
 
-旧版本不再维护，请保持在最新稳定版。
+旧版本不再维护。14.x 不要把 2.6.5-preview2 装到生产服。
 
-### Q：装好后插件没加载 / 一启动就报缺 DLL？
+### Q：推荐怎么安装 15.0 预发布？
 
-1. `SLDataAPI.dll` 放在 `LabAPI/plugins/global/`（或对应端口目录）。
-2. 依赖 `0Harmony.dll`（2.3.x，net472）与 `Newtonsoft.Json.dll`（13.0.x）放在 `LabAPI/dependencies/global/`，游戏本身不自带。
-3. LabAPI 版本过旧时插件会拒绝加载（日志里有版本不匹配提示）；LabAPI 和游戏请一起保持最新。
-4. 重启服务器，启动日志里应有 `SLDataAPI v<版本> (<版本> <代号> / LabAPI) enabled.` 横幅。
+优先用离线安装器 `SLDataAPI-Setup-Offline` / `.exe`，见 [[Offline-Installer]]。装完可用 `Setting` / `Setting.exe` 改配置，见 [[Setting-Config-Assistant]]。
 
-详见 [[Building]]「部署」。
+手动安装时：
+
+1. 核心 `SLDataAPI.dll` 放到 `LabAPI/plugins/global/`（或对应端口目录）。自动更新只替换这一份。
+2. 需要的 `SLDataAPI.Module.*.dll` 放到同一插件目录，或同级 `modules/`。
+3. 需要语音或命中统计时，再放入伴随插件 `EchoExpress.dll` / `HitINF.dll`。
+4. 依赖 `0Harmony.dll`（2.3.x，net472）与 `Newtonsoft.Json.dll`（13.0.x）放在 `LabAPI/dependencies/global/`，游戏本身不自带。
+5. LabAPI 版本过旧时插件会拒绝加载（日志里有版本不匹配提示）。当前 15.0 预发布的 `RequiredApiVersion` 为 `2.0.0`。
+6. 重启服务器，启动日志里应有 `SLDataAPI v<版本> ... enabled.` 横幅，以及 `[SLDataAPI][ModuleHost] 已加载仓内模块`。
+
+详见 [[Building]]「部署」与 [[Module-Split-and-Upgrade]]。
+
+### Q：某个功能返回 503 `module_not_loaded`？
+
+对应仓内模块或伴随插件没有装上。例如地图端点需要 Map，危险区 / `/control/files/*` 需要 DangerZone，`GET /get_hitbox_stats` 需要 HitINF。核心仍可启动。补上 DLL 后重启。见 [[Module-Split-and-Upgrade]]。
 
 ### Q：预发布版能装在生产服上吗？
 
-不建议。预发布只建议在测试服使用，生产服请用稳定版。节日功能已并入稳定版，见 [[Holiday-Features]]。
+不建议。预发布只建议在测试服使用。14.x 生产服请用 2.6.4。节日功能见 [[Holiday-Features]]。
 
 ### Q：改了 `config.yml` 没生效？
 
-一部分键执行 `labapi reload configs` 就会生效：危险区开关和上限、`terminal_*`、`beta_adapted_plugin_actions`、`language`、`developer_mode`、日志降噪。端口与 TLS、传输模式、语音、回放录制、WebDAV、举报和控制日志的存放、危险区审计文件路径与条数上限、自动更新，仍然要重启。`/control/plugins` 的 `reload` 不会重建已经监听的端口。键名写错会被静默忽略，值格式错误可能让整份配置回退默认（看启动日志里的 YamlDotNet 行号）。清单见 [[Configuration]] 开头。
+一部分键执行 `labapi reload configs` 就会生效：危险区开关和上限、`terminal_*`、`adapted_plugin_actions`、`file_root_ws`、`language`、`developer_mode`、日志降噪。端口与 TLS、传输模式、语音、回放录制、WebDAV、举报和控制日志的存放、危险区审计文件路径与条数上限、自动更新，仍然要重启。旧键 `beta_*` 会被忽略。`/control/plugins` 的 `reload` 不会重建已经监听的端口。键名写错会被静默忽略，值格式错误可能让整份配置回退默认（看启动日志里的 YamlDotNet 行号）。清单见 [[Configuration]] 开头。也可用 [[Setting-Config-Assistant]] 改配置。
 
 ### Q：`/get_sl_data` 一直 401，或者数据口根本没开？
 
@@ -38,7 +48,7 @@
 
 ### Q：升级前要备份什么？
 
-备份 `config.yml` 和 `apikey.config`。从 `control_token` 改到 API Key 时，控制端换 API Key，路径改成 RA 对齐分组。对照表见 [[HTTP-API]]「自旧版升级」。
+备份 `config.yml` 和 `apikey.config`。从 2.6.4 升到 2.6.5-preview2 时，还要补上需要的模块 DLL 和伴随插件，见 [[Module-Split-and-Upgrade]]。从 `control_token` 改到 API Key 时，控制端换 API Key，路径改成 RA 对齐分组。对照表见 [[HTTP-API]]「自旧版升级」。
 
 ### Q：接口文字怎么换成英文？
 
@@ -71,7 +81,7 @@ sldataapi apikey revoke <旧id>
 
 ### Q：admin Key 调 `/control/console/command`、`/control/plugins`、`/control/files/*` 返回 403？
 
-这几类端点（还有内测的 `/control/adapted/`）在端点目录里默认 `false`，**admin 也不自动获得**。需要时给对应 Key 写 `endpoints_override` 显式放开并重启。注意 `/control/plugins` 和 `/control/plugins/` 要**一起**设为 `true`。见 [[HTTP-API]]「默认 ACL 要点」。
+这几类端点（还有 `/control/adapted/`）在端点目录里默认 `false`，**admin 也不自动获得**。需要时给对应 Key 写 `endpoints_override` 显式放开并重启。注意 `/control/plugins` 和 `/control/plugins/` 要**一起**设为 `true`。见 [[HTTP-API]]「默认 ACL 要点」。
 
 ### Q：Key 丢了能找回吗？
 
@@ -174,15 +184,15 @@ HTTP 与语音端口监听在**所有网卡**上。明文端口不要直接暴�
 
 ### Q：录音 zip 怎么自动传到 WebDAV（网盘 / NAS）？
 
-1. `voice_enabled: true`、`voice_record_enabled: true`。
-2. `webdav_upload_enabled: true`，`webdav_url` 填 **`https://`** 开头的目录 URL（或含 `{filename}` / `{file}` 的模板），按需填 `webdav_username` / `webdav_password`。
-3. 重启。启动日志应出现「WebDAV 自动上传已启用」。
+1. 安装伴随插件 EchoExpress，并按其配置打开语音与录音。
+2. 安装 WebDav 模块。`webdav_upload_enabled: true`，`webdav_url` 填 **`https://`** 开头的目录 URL（或含 `{filename}` / `{file}` 的模板），按需填 `webdav_username` / `webdav_password`。
+3. 重启。启动日志应出现「WebDAV 自动上传已启用」。未加载 WebDav 时不会自动上传。
 
 填 `http://` 会被判为配置无效，本会话**跳过全部上传**（防止 Basic Auth 明文泄露）。失败按 `webdav_retry_interval_seconds` 指数退避，最多重试 `webdav_max_retries` 次。密码不会写进日志。见 [[Configuration]]、[[Voice-Recording]]。
 
 ### Q：语音服务没起来？
 
-多半是 `voice_port`（默认 8082）被占用；没有自动换端口，换一个空闲端口后重启。另外 `voice_enabled` 默认是 `false`。
+语音口由 EchoExpress 提供。多半是语音端口（默认 8082）被占用；没有自动换端口，换一个空闲端口后重启。另外语音默认关闭。未安装 EchoExpress 时核心不会监听 8082。
 
 ---
 
@@ -190,7 +200,7 @@ HTTP 与语音端口监听在**所有网卡**上。明文端口不要直接暴�
 
 ### Q：日志提示有新版本，但没有自动安装？
 
-目前 GitHub 上的官方 Release DLL **未强签名**，而自动安装只接受强签名构建，所以即使 `auto_update_install: true`，也只会提示不会安装。请手动下载替换 DLL 后重启。检查在启动时进行，之后默认每 72 小时一次（`auto_update_check_interval_hours`）。
+目前 GitHub 上的官方 Release DLL **未强签名**，而自动安装只接受强签名构建，所以即使 `auto_update_install: true`，也只会提示不会安装。请手动下载替换核心 `SLDataAPI.dll` 后重启。自动更新不会替换模块 DLL 或伴随插件。检查在启动时进行，之后默认每 72 小时一次（`auto_update_check_interval_hours`）。
 
 ### Q：会不会被自动推到预发布版本？
 

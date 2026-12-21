@@ -1,8 +1,8 @@
 # HTTP / 控制 API
 
-现行接口文档，适用于 `main` 上的当前稳定版（[最新 Release](https://github.com/DNTOF/SLDataAPI/releases/latest)）。
+现行接口文档，对齐 `main` 上的当前源码（含 2.6.5-preview2）。SCP:SL 14.x 生产服请继续对照正式版 2.6.4 的行为；15.0 使用本预发布。
 
-内测端点（默认关闭）见 [[Beta-Features]]。节日版本相关字段与节日专属功能的概览见 [[Holiday-Features]]。
+已转正功能见 [[Beta-Features]]。节日版本相关字段与节日专属功能的概览见 [[Holiday-Features]]。模块未加载时，对应端点返回 **503**，`code` 为 `module_not_loaded`，见 [[Module-Split-and-Upgrade]]。
 
 下文示例用 `http://`；`tls_mode` 为 `optional` 时同一端口也可用 `https://` / `wss://`，为 `required` 时**必须**用 `https://` / `wss://`（明文返回 426），见下文「TLS」。
 
@@ -45,11 +45,12 @@ X-SLDataAPI-Key: <api_key>
 |------|------|
 | `401` | Key 缺失 / 错误 / 锁定 |
 | `403` | Key 有效但被拒绝（ACL、远程执行 `sldataapi`、无权限路径等） |
-| `404` | `control_enabled: false`、传输模式互斥、未知路径、内测开关未开 |
+| `404` | `control_enabled: false`、传输模式互斥、未知路径、功能开关未开 |
 | `405` | 非 POST |
 | `413` | body > 64KB |
 | `426` | `tls_mode: required` 下的明文请求（`data.code = "tls_required"`），见下文「TLS」 |
 | `501` | 当前游戏版本缺少功能所需类型（`feature_unavailable`） |
+| `503` | 对应仓内模块或伴随插件未加载（`module_not_loaded`） |
 
 响应体统一：`{ "success", "message", "data" }`。插件生成的 JSON 根对象另有 `lang`；`role_code`、`error.code` 等稳定 code 不随语言变化，见 [[Configuration]]「多语言与稳定 code」。
 
@@ -99,6 +100,10 @@ curl -s "http://<host>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
 
 快照字段说明可参考 [[Old-HTTP-API]] 中「只读数据」一节（字段大体连续；现行版另含 `adapted_plugins` 等扩展）。
 
+### 命中统计
+
+`GET /get_hitbox_stats` 使用同一 `verify_token`。统计由伴随插件 **HitINF** 提供；未安装时返回 `503 module_not_loaded`。查询参数与字段见 HitINF 与 [[Quick-Start-Guide]]。
+
 ### 适配插件发现
 
 其他 LabAPI 插件可经 `PluginEndpointRegistry` 登记自身能力（插件侧用法见 [Development-Guide · 适配插件集成](Development-Guide#适配插件集成)）。两个只读入口，鉴权同数据口（`verify_token`），仅 `GET`（其他方法 405）：
@@ -119,7 +124,7 @@ curl -s "http://<host>:8081/get_sl_data?token=YOUR_VERIFY_TOKEN"
 | `name` / `version` | 展示名 / 版本 |
 | `capabilities` | 能力标签（≤32） |
 | `routes` | 只读子路径名（≤16） |
-| `actions` | **仅 `beta_adapted_plugin_actions: true` 时出现**：写 / 动作名，见 [[Beta-Features]] |
+| `actions` | **仅 `adapted_plugin_actions: true` 时出现**：写 / 动作名，见 [[Beta-Features]] |
 | `status` | 插件状态回调返回的 JSON（≤4KB；超限为 `{"error":"status_too_large"}`，回调异常为 `{"error":"status_failed"}`，无回调为 `null`） |
 
 列表取自主线程快照（随 `push_interval_seconds` 刷新），`status` 可能略有滞后。内置条目 `dntof.sl_player`、`dntof.omega_warhead` 为 SLDataAPI 自带的探测包装。
@@ -157,14 +162,14 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 |------|------|------|
 | Player | `/control/player/data` · `role` · `effects` · `inventory` · `candy` | `inventory` / `candy` 见下文 |
 | Moderation | `/control/moderation/kick` · `ban` · `mute` · `msg` · `ban_list` · `ban/add` · `ban/revoke` | |
-| Admin | `/control/admin/teleport` · `state` | |
+| Admin | `/control/admin/teleport` · `state` · `outline` · `display` | `outline` 留在核心（15.0）；`display` 需要 DisplayKit 模块 |
 | Broadcast | `/control/broadcast` · `/control/staffchat` | 已实现；admin 默认开，duty 默认关 |
 | Round | `/control/round` · `round/warhead` · `round/wave` | |
-| Map | `/control/map/facility` · `layout` · `export` · `seed` · `status` | `status` 只读 |
+| Map | `/control/map/facility` · `layout` · `export` · `seed` · `status` | 需要 Map 模块。`status` 只读 |
 | Other | `/control/cassie` · `/control/dummies` | `dummies` 见下文；同时最多 5 个 |
-| 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `logs/status` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin）。`logs/status` 见 [[Log-Usage]]。`audit/list` 的可见范围见 [[Security-Model]] |
-| 危险区 | `/control/danger/*` | 默认关，仅 `root` + 原生 TLS。见 [[Danger-Zone]] |
-| 内测 | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 默认关闭 + 默认拒绝，见 [[Beta-Features]] |
+| 扩展 | `/control/console/command` · `plugins` · `plugins/slplayer` · `files/*` · `logs` · `logs/status` · `reports` · `audit/list` | `console` / `plugins` / `files` 默认不授予（含 admin）。`slplayer` 需要 SlPlayer 模块；`files/*` 需要 DangerZone 模块；`reports` 需要 Reports 模块。`logs/status` 见 [[Log-Usage]]。`audit/list` 的可见范围见 [[Security-Model]] |
+| 危险区 | `/control/danger/*` | 默认关，仅 `root` + 原生 TLS。回放读取需要 Replay 模块，其余危险区端点需要 DangerZone。见 [[Danger-Zone]] |
+| 已转正 | `/control/adapted/<plugin_id>/<action>` · `files/stat` · `files/read_chunk` · `files/write_chunk` | 开关默认开；ACL 默认拒绝。文件分块需要 DangerZone。见 [[Beta-Features]] |
 
 ### 默认 ACL 要点
 
@@ -175,7 +180,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 | `/control/console/` | `console/command`（等同本机控制台） |
 | `/control/plugins`、`/control/plugins/` | 插件列表 / 启停、`plugins/slplayer` |
 | `/control/files/` | 全部文件端点 |
-| `/control/adapted/` | 适配插件动作（内测） |
+| `/control/adapted/` | 适配插件动作 |
 
 需要时对单把 Key 用 `endpoints_override` 显式放开（写法见 [[Beta-Features]]「权限（ACL）」一节 与 [[Configuration]]）。ACL 为最长前缀匹配：以 `/` 结尾的键同时覆盖不带斜杠的同名路径，因此放开插件管理时请把 `/control/plugins` 与 `/control/plugins/` **一起**设为 true（只设前者会被后者的 false 盖住）。
 
@@ -204,7 +209,7 @@ curl -s -X POST "http://<host>:8081/control/map/layout" \
 
 #### 文件 `/control/files/list|read|write`
 
-需配置 `file_root`（为空 → 404）。路径相对 `file_root`，防线见 [[Security-Model]]「文件端点」一节。
+需配置 `file_root`（为空 → 404），并且已加载 DangerZone 模块（未加载 → `503 module_not_loaded`）。路径相对 `file_root`，防线见 [[Security-Model]]「文件端点」一节。
 
 | 端点 | body | `data` |
 |------|------|--------|
@@ -408,6 +413,8 @@ body `{}`。各段读取失败（如大厅阶段尚未生成地图）时为 `nul
 ---
 
 ## 语音口（8082）
+
+语音口由伴随插件 **EchoExpress** 提供。核心不再自己监听 8082。未安装 EchoExpress 时语音转发与录音不可用。
 
 鉴权同控制面（Bearer / `X-SLDataAPI-Key`）。**不要**在 URL 带 key。`tls_mode` 同样作用于语音口（`wss://<host>:8082/ws`）。
 

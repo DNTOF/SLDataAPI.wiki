@@ -4,7 +4,7 @@ UTF-8 **JSON 文本帧**（非二进制）。`call` 与 HTTP POST **同 path、�
 
 **前提：** `control_enabled: true` 且 `control_transport: ws`。
 
-对齐 `main` 上的当前稳定版。
+对齐 `main` 上的当前源码（含 2.6.5-preview2）。模块端点在对应模块未加载时，`call` 的 `result` 为 HTTP 语义 **503**，`code` 为 `module_not_loaded`。
 
 ## 握手鉴权
 
@@ -35,11 +35,19 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 ### hello（S→C）
 
 ```json
-{"type":"hello","server":"SLDataAPI","version":"<插件版本>","endpoints":"/control/*","beta":[],
+{"type":"hello","server":"SLDataAPI","version":"<插件版本>","endpoints":"/control/*","features":["adapted_actions","file_chunks","round_replay"],
  "tls":true,"cert_fingerprint":"AB:CD:…:EF"}
 ```
 
-`version` 为插件版本（`Plugin.Version`）。`beta`列出已开启的内测能力：`adapted_actions`（`beta_adapted_plugin_actions`）、`file_chunks`（`beta_file_root_ws`）；都没开时为 `[]`。旧版本没有该字段，客户端应按「缺失 = 无内测能力」处理。详见 [[Beta-Features]]。
+`version` 为插件版本（`Plugin.Version`）。`features` 列出已开启的扩展能力：
+
+| 值 | 条件 |
+|----|------|
+| `adapted_actions` | `adapted_plugin_actions: true` |
+| `file_chunks` | `file_root_ws: true` 且 DangerZone 已加载 |
+| `round_replay` | `round_replay: true` 且 Replay 与 DangerZone 都已加载 |
+
+都没开时为 `[]`。旧版本用过 `beta` 字段；现行握手使用 `features`。详见 [[Beta-Features]]。
 
 `tls`表示本连接是否走 TLS；`cert_fingerprint` 为证书 SHA-256 指纹（`tls_mode: off` 或证书不可用时为 `null`）。指纹由服务端自报，首次固定时请对照启动横幅或 `sldataapi cert show`。
 
@@ -53,7 +61,7 @@ const ws = new WebSocket("ws://127.0.0.1:8081/control", {
 {"type":"call","reqId":"c1","path":"/control/console/command","body":{"command":"help"}}
 ```
 
-现行 path 见 [[HTTP-API]]（勿再使用旧版扁平路径如 `/control/command`）。内测端点（`/control/adapted/...`、`files/stat|read_chunk|write_chunk`）同样走 `call`，见 [[Beta-Features]]；分块读写时单块请控制在 160KB 原始字节以内，保证 base64 后不超过 256KB 单消息上限。
+现行 path 见 [[HTTP-API]]（勿再使用旧版扁平路径如 `/control/command`）。已转正端点（`/control/adapted/...`、`files/stat|read_chunk|write_chunk`）同样走 `call`，见 [[Beta-Features]]；分块读写时单块请控制在 160KB 原始字节以内，保证 base64 后不超过 256KB 单消息上限。地图、DisplayKit、举报、SLPlayer、文件与危险区端点分别依赖对应模块。
 
 成功：
 
